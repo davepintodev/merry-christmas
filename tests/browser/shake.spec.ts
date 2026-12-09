@@ -15,9 +15,9 @@ const SETTLE_MS = 30_000;
 const SHAKE_NAME = 'TAP TO SHAKE';
 const STEP_MS = 16;
 
-/** Defines a pretend DeviceMotionEvent that needs a tap and grants access, and counts the page's devicemotion listeners (added minus removed). */
-async function pretend(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+/** Defines a pretend DeviceMotionEvent (with or without requestPermission) and counts devicemotion listeners (added minus removed). */
+async function pretend(page: Page, needsTap = true): Promise<void> {
+  await page.addInitScript((withPerm) => {
     const w = window as unknown as Record<string, unknown>;
     w.__listening = 0;
     w.__asked = 0;
@@ -32,12 +32,14 @@ async function pretend(page: Page): Promise<void> {
       return (remove as (...a: unknown[]) => void)(type, ...rest);
     }) as typeof window.removeEventListener;
     class Fake extends Event {}
-    (Fake as unknown as Record<string, unknown>).requestPermission = () => {
-      (w.__asked as number)++;
-      return Promise.resolve('granted');
-    };
+    if (withPerm) {
+      (Fake as unknown as Record<string, unknown>).requestPermission = () => {
+        (w.__asked as number)++;
+        return Promise.resolve('granted');
+      };
+    }
     w.DeviceMotionEvent = Fake;
-  });
+  }, needsTap);
 }
 
 async function boot(page: Page, viewport = VIEWPORT, now = NOW): Promise<void> {
@@ -75,8 +77,10 @@ const state = (page: Page) =>
 const shakeButton = (page: Page) => page.getByRole('button', { name: SHAKE_NAME, exact: true });
 
 test('where a tap is needed the button is shown from the start, named, with a tap area of 44 pixels or more, and nothing listens yet', async ({
-  page,
+  browser,
 }) => {
+  const context = await browser.newContext({ viewport: VIEWPORT, hasTouch: true });
+  const page = await context.newPage();
   await pretend(page);
   await boot(page);
   await expect(shakeButton(page)).toBeVisible();
@@ -84,7 +88,22 @@ test('where a tap is needed the button is shown from the start, named, with a ta
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.height).toBeGreaterThanOrEqual(44);
   expect(await state(page)).toEqual({ listening: 0, asked: 0 });
+  await context.close();
 });
+
+for (const [label, needsTap] of [
+  ['with requestPermission (desktop Chrome/Edge)', true],
+  ['without requestPermission (desktop Firefox/Zen)', false],
+] as const) {
+  test(`XMAS-126: on a mouse-only desktop ${label}, the shake button stays hidden and no devicemotion listener is added`, async ({
+    page,
+  }) => {
+    await pretend(page, needsTap);
+    await boot(page, { width: 1366, height: 768 });
+    await expect(page.locator('button#shake')).toBeHidden();
+    expect(await state(page)).toEqual({ listening: 0, asked: 0 });
+  });
+}
 
 /** The phone sizes the ticket names, with each one's real device pixel ratio (a new context per size: setViewportSize alone stays at 1). */
 const PHONES = [
@@ -107,7 +126,7 @@ for (const [width, height, dpr] of PHONES) {
       browser,
     }) => {
       const viewport = { width, height };
-      const context = await browser.newContext({ viewport, deviceScaleFactor: dpr });
+      const context = await browser.newContext({ viewport, deviceScaleFactor: dpr, hasTouch: true });
       const page = await context.newPage();
       await pretend(page);
       await boot(page, viewport, now);
@@ -140,7 +159,9 @@ for (const [width, height, dpr] of PHONES) {
 }
 
 for (const viewport of [VIEWPORT, { width: 1920, height: 1130 }]) {
-  test(`the button stays inside the viewport and off the globe's glass at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+  test(`the button stays inside the viewport and off the globe's glass at ${viewport.width}x${viewport.height}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport, hasTouch: true });
+    const page = await context.newPage();
     await pretend(page);
     await boot(page, viewport);
     await expect(shakeButton(page)).toBeVisible();
@@ -161,5 +182,6 @@ for (const viewport of [VIEWPORT, { width: 1920, height: 1130 }]) {
       Math.hypot(nx - gx, ny - gy),
       `button ${JSON.stringify(b)}, globe centre ${gx},${gy} radius ${radius * scale}`,
     ).toBeGreaterThanOrEqual(radius * scale);
+    await context.close();
   });
 }

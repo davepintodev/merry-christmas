@@ -35,13 +35,20 @@ interface MotionConstructor {
   requestPermission?: () => Promise<string>;
 }
 
+/** Whether the main pointer is a mouse with no touch (desktop: no motion sensor, XMAS-126). */
+function isMouseOnly(win: Window): boolean {
+  const fine = typeof win.matchMedia === 'function' && win.matchMedia('(pointer: fine)').matches;
+  const touch = win.navigator?.maxTouchPoints ?? 0;
+  return fine && touch === 0;
+}
+
 /** The host for a window: DeviceMotionEvent and its devicemotion events, with the window's timers. */
 export function hostFromWindow(win: Window): ShakeHost {
   // Read as an untyped field: the permission call is not in the DOM typings, and its absence must not throw.
   const motion = (win as unknown as { DeviceMotionEvent?: MotionConstructor | null }).DeviceMotionEvent;
   return {
     needsTap: typeof motion?.requestPermission === 'function',
-    available: motion !== undefined && motion !== null,
+    available: motion !== undefined && motion !== null && !isMouseOnly(win),
     requestPermission() {
       return motion?.requestPermission?.() ?? Promise.resolve('unavailable');
     },

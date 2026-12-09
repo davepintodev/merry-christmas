@@ -354,9 +354,9 @@ test('the canvas takes no keyboard focus and nothing is stored', async ({ page }
   expect(await canvas.getAttribute('aria-hidden')).toBe('true');
   // The buttons are hidden until the scene has drawn; Tabs pressed before then would be wasted.
   await page.waitForFunction(() => performance.getEntriesByName('globe-ready', 'mark').length > 0, null, { timeout: 10_000 });
-  for (const id of ['sound', 'pause', 'shake']) await expect(page.locator(`button#${id}`)).toBeVisible();
-  // Only the globe, sound, pause and shake take focus; the fifth Tab leaves the page.
-  await page.keyboard.press('Tab');
+  for (const id of ['sound', 'pause']) await expect(page.locator(`button#${id}`)).toBeVisible();
+  await expect(page.locator('button#shake')).toBeHidden();
+  // On a mouse-only desktop, only the globe, sound and pause take focus; the fourth Tab leaves the page.
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
