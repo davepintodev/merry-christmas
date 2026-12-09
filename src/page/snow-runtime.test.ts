@@ -201,9 +201,9 @@ describe('the snow runtime', () => {
     run(r, 5);
     const before = picture(r);
     expect(() => r.step({ turn: 1, christmasDay: true, width: W, height: H, raise: -1 })).toThrow(RangeError);
-    expect(() =>
-      r.step({ turn: 1, christmasDay: true, width: W, height: H, push: { x: Number.POSITIVE_INFINITY, y: 0, z: 0 } }),
-    ).toThrow(RangeError);
+    expect(() => r.step({ turn: 1, christmasDay: true, width: W, height: H, push: { x: Number.POSITIVE_INFINITY, y: 0, z: 0 } })).toThrow(
+      RangeError,
+    );
     expect(picture(r)).toBe(before);
     expect(r.snow?.flakes.length, 'a failed step does not switch the day').toBe(340);
   });

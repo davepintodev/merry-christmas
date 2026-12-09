@@ -6,11 +6,13 @@
 // ink reads (spec 6.6), so those two blends step the sky across that band in
 // one tick and hold the ink in midnight while neither phase ink reaches the
 // floor.
+
+import { colours, type PhaseColours, phaseColours } from '../../art/colours.ts';
 import type { PhaseReading } from '../shared/clock.ts';
-import { colours, phaseColours, type PhaseColours } from '../../art/colours.ts';
 
 /** What the countdown draws with: a phase's inks, or a blend's, whose shadow is null while no digit ink has one. */
 export type SkyAndInk = Omit<PhaseColours, 'shadow'> & { shadow: string | null };
+
 import { contrast, MIN_CONTRAST_RATIO, relativeLuminance } from './contrast.ts';
 
 /** A share, clamped to 0..1; a NaN counts as 0, so it cannot leak '#NaNNaNNaN'. */
@@ -48,11 +50,8 @@ const LIGHT_EDGE = '#737da2';
 /** The sky of a frosty-morning blend: a ramp to the band edge nearer `from`, a
  *  single step across the band, then a ramp out to the far end. */
 function bridgeSky(from: string, to: string, share: number): string {
-  const [near, far] =
-    relativeLuminance(to) > relativeLuminance(from) ? [DARK_EDGE, LIGHT_EDGE] : [LIGHT_EDGE, DARK_EDGE];
-  return share <= STEP_SHARE
-    ? mixHex(from, near, share / STEP_SHARE)
-    : mixHex(far, to, (share - STEP_SHARE) / (1 - STEP_SHARE));
+  const [near, far] = relativeLuminance(to) > relativeLuminance(from) ? [DARK_EDGE, LIGHT_EDGE] : [LIGHT_EDGE, DARK_EDGE];
+  return share <= STEP_SHARE ? mixHex(from, near, share / STEP_SHARE) : mixHex(far, to, (share - STEP_SHARE) / (1 - STEP_SHARE));
 }
 
 /** The ink of a frosty-morning blend: a phase ink while it reads, else the bridge. */

@@ -3,10 +3,10 @@
 // what is done to them, the picture and site the layer is checked at, and the
 // helpers that find the layer's canvases on the page.
 import { afterEach, beforeEach } from 'vitest';
-import { leanBox } from '../../src/scene/lean.ts';
+import { type FineFrame, type FineSite, makeFineLayer } from '../../src/page/fine-layer.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
-import { makeFineLayer, type FineFrame, type FineSite } from '../../src/page/fine-layer.ts';
-import { IDENTITY, through, type Matrix, type Point } from './matrix.ts';
+import { leanBox } from '../../src/scene/lean.ts';
+import { IDENTITY, type Matrix, type Point, through } from './matrix.ts';
 
 export const W = 240;
 export const H = 180;
@@ -17,7 +17,6 @@ export const BH = BOX.bottom - BOX.top;
 export const SITE: FineSite = { scale: 3, ratio: 1.5, left: 7 };
 export const FRACTIONAL: FineSite = { scale: 5, ratio: 1.25, left: 12.8 };
 export const NARROW: FineSite = { scale: 3, ratio: 1.5, left: -41.333333333333336 };
-
 
 export type Call = { source: HTMLCanvasElement; args: number[]; matrix: Matrix; smoothing: boolean; clips: Region[] };
 /** XMAS-82: a region of the canvas in device pixels, as a test of a device point. */
@@ -31,16 +30,37 @@ export class FakeStyle {
   writes = 0;
   cssText = '';
   private values = new Map<string, string>();
-  private get(key: string): string { return this.values.get(key) ?? ''; }
-  private set(key: string, value: string): void { this.writes++; this.values.set(key, value); }
-  get left(): string { return this.get('left'); }
-  set left(v: string) { this.set('left', v); }
-  get top(): string { return this.get('top'); }
-  set top(v: string) { this.set('top', v); }
-  get width(): string { return this.get('width'); }
-  set width(v: string) { this.set('width', v); }
-  get height(): string { return this.get('height'); }
-  set height(v: string) { this.set('height', v); }
+  private get(key: string): string {
+    return this.values.get(key) ?? '';
+  }
+  private set(key: string, value: string): void {
+    this.writes++;
+    this.values.set(key, value);
+  }
+  get left(): string {
+    return this.get('left');
+  }
+  set left(v: string) {
+    this.set('left', v);
+  }
+  get top(): string {
+    return this.get('top');
+  }
+  set top(v: string) {
+    this.set('top', v);
+  }
+  get width(): string {
+    return this.get('width');
+  }
+  set width(v: string) {
+    this.set('width', v);
+  }
+  get height(): string {
+    return this.get('height');
+  }
+  set height(v: string) {
+    this.set('height', v);
+  }
 }
 
 export class FakeContext {
@@ -72,15 +92,28 @@ export class FakeContext {
   /** Ellipses and arcs added to the current path, as device regions. */
   private shapesInPath: Region[] = [];
   constructor(readonly canvas: FakeCanvas) {}
-  save(): void { this.saves++; this.saved.push([...this.matrix]); this.savedClips.push([...this.clipStack]); }
-  restore(): void { this.restores++; this.matrix = this.saved.pop() ?? [...IDENTITY]; this.clipStack = this.savedClips.pop() ?? []; }
-  setTransform(a: number, b: number, c: number, d: number, e: number, f: number): void { this.matrix = [a, b, c, d, e, f]; }
+  save(): void {
+    this.saves++;
+    this.saved.push([...this.matrix]);
+    this.savedClips.push([...this.clipStack]);
+  }
+  restore(): void {
+    this.restores++;
+    this.matrix = this.saved.pop() ?? [...IDENTITY];
+    this.clipStack = this.savedClips.pop() ?? [];
+  }
+  setTransform(a: number, b: number, c: number, d: number, e: number, f: number): void {
+    this.matrix = [a, b, c, d, e, f];
+  }
   /** The current transform times the given one, as a canvas does (a shear may be put in a draw transform this way). */
   transform(a: number, b: number, c: number, d: number, e: number, f: number): void {
     const [m0 = 1, m1 = 0, m2 = 0, m3 = 1, m4 = 0, m5 = 0] = this.matrix;
     this.matrix = [m0 * a + m2 * b, m1 * a + m3 * b, m0 * c + m2 * d, m1 * c + m3 * d, m0 * e + m2 * f + m4, m1 * e + m3 * f + m5];
   }
-  beginPath(): void { this.path.length = 0; this.shapesInPath = []; }
+  beginPath(): void {
+    this.path.length = 0;
+    this.shapesInPath = [];
+  }
   /** An ellipse (or a circle, from arc) under the current transform, as a region of device points. */
   private ellipseRegion(x: number, y: number, rx: number, ry: number, rotation: number): Region {
     const [a = 1, b = 0, c = 0, d = 0, e = 0, f = 0] = this.matrix;
@@ -96,8 +129,12 @@ export class FakeContext {
       return (lx / rx) ** 2 + (ly / ry) ** 2 <= 1;
     };
   }
-  ellipse(x: number, y: number, rx: number, ry: number, rotation: number): void { this.shapesInPath.push(this.ellipseRegion(x, y, rx, ry, rotation)); }
-  arc(x: number, y: number, r: number): void { this.shapesInPath.push(this.ellipseRegion(x, y, r, r, 0)); }
+  ellipse(x: number, y: number, rx: number, ry: number, rotation: number): void {
+    this.shapesInPath.push(this.ellipseRegion(x, y, rx, ry, rotation));
+  }
+  arc(x: number, y: number, r: number): void {
+    this.shapesInPath.push(this.ellipseRegion(x, y, r, r, 0));
+  }
   /**
    * The current path as a device region: its rings, each subpath from a moveTo, filled by nonzero winding as a
    * canvas fills them, or its ellipses, whichever it holds. Rings that overlap add up, so a pixel under two is inside once.
@@ -116,13 +153,31 @@ export class FakeContext {
     };
   }
   fill(): void {
-    this.fills.push({ seq: this.ops++, style: this.fillStyle, alpha: this.globalAlpha, points: this.path.map((p) => through(p.matrix, p.x, p.y)), clips: [...this.clipStack, ...[]], region: this.pathRegion() } as Fill);
+    this.fills.push({
+      seq: this.ops++,
+      style: this.fillStyle,
+      alpha: this.globalAlpha,
+      points: this.path.map((p) => through(p.matrix, p.x, p.y)),
+      clips: [...this.clipStack, ...[]],
+      region: this.pathRegion(),
+    } as Fill);
   }
-  moveTo(x: number, y: number): void { this.path.push({ x, y, matrix: [...this.matrix], move: true }); }
-  lineTo(x: number, y: number): void { this.path.push({ x, y, matrix: [...this.matrix], move: false }); }
+  moveTo(x: number, y: number): void {
+    this.path.push({ x, y, matrix: [...this.matrix], move: true });
+  }
+  lineTo(x: number, y: number): void {
+    this.path.push({ x, y, matrix: [...this.matrix], move: false });
+  }
   closePath(): void {}
-  clip(): void { this.clips.push(this.path.map(({ x, y }) => ({ x, y }))); this.clipStack.push(this.pathRegion()); }
-  clearRect(x: number, y: number, w: number, h: number): void { this.clears.push([x, y, w, h]); this.clearAt.push(this.ops); this.lit = []; }
+  clip(): void {
+    this.clips.push(this.path.map(({ x, y }) => ({ x, y })));
+    this.clipStack.push(this.pathRegion());
+  }
+  clearRect(x: number, y: number, w: number, h: number): void {
+    this.clears.push([x, y, w, h]);
+    this.clearAt.push(this.ops);
+    this.lit = [];
+  }
   fillRect(x: number, y: number, w: number, h: number): void {
     const rect = { x, y, w, h, style: this.fillStyle };
     this.rects.push(rect);
@@ -130,9 +185,17 @@ export class FakeContext {
   }
   drawImage(source: FakeCanvas, ...args: number[]): void {
     this.drawAt.push(this.ops++);
-    this.calls.push({ source: source as unknown as HTMLCanvasElement, args, matrix: [...this.matrix], smoothing: this.imageSmoothingEnabled, clips: [...this.clipStack] });
+    this.calls.push({
+      source: source as unknown as HTMLCanvasElement,
+      args,
+      matrix: [...this.matrix],
+      smoothing: this.imageSmoothingEnabled,
+      clips: [...this.clipStack],
+    });
   }
-  createImageData(width: number, height: number): { data: Uint8ClampedArray; width: number; height: number } { return { data: new Uint8ClampedArray(width * height * 4), width, height }; }
+  createImageData(width: number, height: number): { data: Uint8ClampedArray; width: number; height: number } {
+    return { data: new Uint8ClampedArray(width * height * 4), width, height };
+  }
   putImageData(image: Put, _dx?: number, _dy?: number, ...dirty: number[]): void {
     const put = { data: Uint8ClampedArray.from(image.data), width: image.width, height: image.height, dirty };
     this.puts.push(put);
@@ -148,10 +211,20 @@ export class FakeCanvas {
   private context: FakeContext | null = null;
   contextless = false;
   constructor(readonly page: FakeDocument) {}
-  get width(): number { return this.w; }
-  set width(v: number) { this.resizes++; this.w = v; }
-  get height(): number { return this.h; }
-  set height(v: number) { this.resizes++; this.h = v; }
+  get width(): number {
+    return this.w;
+  }
+  set width(v: number) {
+    this.resizes++;
+    this.w = v;
+  }
+  get height(): number {
+    return this.h;
+  }
+  set height(v: number) {
+    this.resizes++;
+    this.h = v;
+  }
   getContext(): FakeContext | null {
     if (this.contextless) return null;
     this.context ??= new FakeContext(this);
@@ -235,7 +308,9 @@ export function ctxOf(canvas: FakeCanvas): FakeContext {
   return c;
 }
 
-export function near(p: readonly number[], q: readonly number[]): boolean { return p.length === q.length && p.every((v, i) => Math.abs(v - (q[i] ?? Number.NaN)) < 1e-6); }
+export function near(p: readonly number[], q: readonly number[]): boolean {
+  return p.length === q.length && p.every((v, i) => Math.abs(v - (q[i] ?? Number.NaN)) < 1e-6);
+}
 
 /** The winding number of the closed ring `pts` about (px, py): an edge crossing the point's row counts +1 if it goes up with the point on its left, -1 if down with the point on its right. */
 export function windingOf(pts: readonly Point[], px: number, py: number): number {

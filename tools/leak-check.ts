@@ -62,10 +62,14 @@ function main(): void {
   const range = process.argv[2];
   if (range === undefined) fail('usage: node tools/leak-check.ts <git range>');
 
-  const diff = spawnSync('git', ['-c', 'core.quotepath=false', 'diff', '-U0', '--no-color', '--no-ext-diff', '--diff-filter=AM', range, '--'], {
-    encoding: 'utf8',
-    maxBuffer: MAX_BUFFER,
-  });
+  const diff = spawnSync(
+    'git',
+    ['-c', 'core.quotepath=false', 'diff', '-U0', '--no-color', '--no-ext-diff', '--diff-filter=AM', range, '--'],
+    {
+      encoding: 'utf8',
+      maxBuffer: MAX_BUFFER,
+    },
+  );
   if (diff.status !== 0) fail('git diff failed for the given range');
 
   const dir = mkdtempSync(path.join(os.tmpdir(), 'xmas-leak-'));
@@ -82,11 +86,11 @@ function main(): void {
     }
 
     const all = path.join(dir, 'all-patterns');
-    writeFileSync(all, [BUILT_IN, ...words.map((w) => w.pattern)].join('\n') + '\n', { mode: 0o600 });
+    writeFileSync(all, `${[BUILT_IN, ...words.map((w) => w.pattern)].join('\n')}\n`, { mode: 0o600 });
 
     const added = addedLines(diff.stdout);
     // A line that spans a CR would split grep's records; it cannot hold a word that grep sees as one line anyway.
-    const result = grep(all, added.map((a) => a.text.replace(/\r/g, '')).join('\n') + '\n', ['-n']);
+    const result = grep(all, `${added.map((a) => a.text.replace(/\r/g, '')).join('\n')}\n`, ['-n']);
     if (result.status === 2) fail('grep failed while checking the added lines');
 
     const hitIndexes = new Set<number>();

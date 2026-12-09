@@ -92,7 +92,6 @@ describe('the built scene file', () => {
 });
 
 describe('download caps with the scene in the build', () => {
-
   it('globe-ready counts the page and the scene file, and stays under its cap', () => {
     const result = evaluateCaps(measureDir(outDir)).find((r) => r.name === 'globe-ready');
     // XMAS-33: the optional ?perf readout file rides in no cap.

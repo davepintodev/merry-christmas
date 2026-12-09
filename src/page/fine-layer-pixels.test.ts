@@ -1,9 +1,9 @@
 // XMAS-113 ?perf: the draw's canvas calls are timed and counted in a tally, and the frame trace adds them up per second.
 // Checked on a hand-written 2D context whose calls move a hand-driven clock, so each call's time is exact.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { restoreCanvas, saveCanvas, setShear } from './fine-layer-pixels.ts';
 import type { SnowStep } from '../scene/snow-draw-list.ts';
-import { blankCanvasCalls, blankFineTrace, createFrameTrace, type CanvasCalls, type FineTrace, type TraceSecond } from './frame-trace.ts';
+import { restoreCanvas, saveCanvas, setShear } from './fine-layer-pixels.ts';
+import { blankCanvasCalls, blankFineTrace, type CanvasCalls, createFrameTrace, type FineTrace, type TraceSecond } from './frame-trace.ts';
 import { mountReadout } from './perf-readout.ts';
 import { createPerfStats, type PerfSnapshot } from './perf-stats.ts';
 import { readoutLink } from './scene-perf.ts';
@@ -161,7 +161,17 @@ async function tracedDraw(traced = true): Promise<{ trace: FineTrace; log: strin
   (globalThis as { document?: unknown }).document = { createElement: makeCanvas };
   try {
     const layout = sceneLayout(240, 180, 7);
-    const flakes = (depth: number): SnowStep[] => [0, 1, 2].map((i) => ({ x: i, y: i, colour: 0xaebcf0, shape: [[0, 0], [1, 0]], depth }));
+    const flakes = (depth: number): SnowStep[] =>
+      [0, 1, 2].map((i) => ({
+        x: i,
+        y: i,
+        colour: 0xaebcf0,
+        shape: [
+          [0, 0],
+          [1, 0],
+        ],
+        depth,
+      }));
     const trace: FineTrace = blankFineTrace();
     const layer = makeFineLayer(makeCanvas() as HTMLCanvasElement);
     layer.draw(
@@ -220,7 +230,10 @@ class FakeElement {
 
 let restorePage = (): void => undefined;
 
-function mountOnFakePage(): { values: Map<string, FakeElement>; readout: { show(snap: PerfSnapshot, fineMs: number | null, canvas: TraceSecond | null): void } } {
+function mountOnFakePage(): {
+  values: Map<string, FakeElement>;
+  readout: { show(snap: PerfSnapshot, fineMs: number | null, canvas: TraceSecond | null): void };
+} {
   const made: FakeElement[] = [];
   const original = (globalThis as { document?: unknown }).document;
   (globalThis as { document?: unknown }).document = {

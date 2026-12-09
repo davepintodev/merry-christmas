@@ -29,7 +29,12 @@ const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
  * the identity matrix, the shear is the identity. The two are multiplied out here and set as one matrix, so no transform()
  * call is needed. With `tally` (XMAS-113) the call is timed and counted in it; without, nothing is read.
  */
-export function setShear(ctx: CanvasRenderingContext2D, { lean, height }: Shear, [a, b, c, d, e, f]: Matrix = IDENTITY, tally?: CanvasCalls): void {
+export function setShear(
+  ctx: CanvasRenderingContext2D,
+  { lean, height }: Shear,
+  [a, b, c, d, e, f]: Matrix = IDENTITY,
+  tally?: CanvasCalls,
+): void {
   const at = tally === undefined ? 0 : performance.now();
   // A point (x, y) goes to (a x + c y + e, b x + d y + f), and the shear then takes its x to x − lean × y + lean × height.
   ctx.setTransform(a - lean * b, b, c - lean * d, d, e - lean * f + lean * height, f);

@@ -24,7 +24,16 @@ export interface ShapesKey {
 
 /** Whether two keys draw the same pixels. */
 export function sameKey(a: ShapesKey, b: ShapesKey): boolean {
-  return a.turn === b.turn && a.k === b.k && a.lean === b.lean && a.ox === b.ox && a.oy === b.oy && a.width === b.width && a.height === b.height && a.split === b.split;
+  return (
+    a.turn === b.turn &&
+    a.k === b.k &&
+    a.lean === b.lean &&
+    a.ox === b.ox &&
+    a.oy === b.oy &&
+    a.width === b.width &&
+    a.height === b.height &&
+    a.split === b.split
+  );
 }
 
 /** The two halves, and the key they were last drawn for: null until the first draw. */

@@ -29,8 +29,19 @@ export interface CanvasCalls {
 /** What a frame's draw made no canvas calls for: all zero. */
 export function blankCanvasCalls(): CanvasCalls {
   return {
-    saveMs: 0, pathMs: 0, clipMs: 0, drawImageMs: 0, setTransformMs: 0, fillRectMs: 0,
-    saves: 0, restores: 0, clips: 0, drawImages: 0, setTransforms: 0, fillRects: 0, paths: 0,
+    saveMs: 0,
+    pathMs: 0,
+    clipMs: 0,
+    drawImageMs: 0,
+    setTransformMs: 0,
+    fillRectMs: 0,
+    saves: 0,
+    restores: 0,
+    clips: 0,
+    drawImages: 0,
+    setTransforms: 0,
+    fillRects: 0,
+    paths: 0,
   };
 }
 
@@ -86,10 +97,33 @@ export interface FineTrace {
 /** What a frame with nothing drawn by the fine layer reports: all zero, all false. */
 export function blankFineTrace(): FineTrace {
   return {
-    glassMs: 0, behindMs: 0, shapesMs: 0, frontMs: 0, baseMs: 0, shapesCalls: 0, behindFlakes: 0, frontFlakes: 0,
-    shapesRedrawn: false, glassPainted: false, baseBuilt: false, santaMs: 0, santaPaints: 0, santaSame: 0,
-    shapesClipMs: 0, shapesDrawMs: 0, shapesSameInputs: 0, totalMs: 0, inputsMs: 0, shadowsMs: 0, facesMs: 0, shapesRestMs: 0,
-    canvas: blankCanvasCalls(), width: 0, height: 0, baseWidth: 0, baseHeight: 0,
+    glassMs: 0,
+    behindMs: 0,
+    shapesMs: 0,
+    frontMs: 0,
+    baseMs: 0,
+    shapesCalls: 0,
+    behindFlakes: 0,
+    frontFlakes: 0,
+    shapesRedrawn: false,
+    glassPainted: false,
+    baseBuilt: false,
+    santaMs: 0,
+    santaPaints: 0,
+    santaSame: 0,
+    shapesClipMs: 0,
+    shapesDrawMs: 0,
+    shapesSameInputs: 0,
+    totalMs: 0,
+    inputsMs: 0,
+    shadowsMs: 0,
+    facesMs: 0,
+    shapesRestMs: 0,
+    canvas: blankCanvasCalls(),
+    width: 0,
+    height: 0,
+    baseWidth: 0,
+    baseHeight: 0,
   };
 }
 
@@ -197,14 +231,56 @@ export interface FrameTrace {
 
 function emptySecond(): TraceSecond {
   return {
-    frames: 0, steps: 0, maxStepsPerFrame: 0, maxGapMs: 0,
-    callbackMs: spread(), outsideMs: spread(), longTasks: { count: 0, max: 0 }, longFrames: { count: 0, max: 0 }, heapDrops: 0,
-    workMs: spread(), glassMs: spread(), behindMs: spread(), shapesMs: spread(), frontMs: spread(), baseMs: spread(),
-    totalMs: spread(), inputsMs: spread(), shadowsMs: spread(), facesMs: spread(), shapesRestMs: spread(), otherMs: spread(),
-    santaMs: spread(), shapesClipMs: spread(), shapesDrawMs: spread(), shapesRedraws: 0, shapesCalls: 0, shapesSameInputs: 0,
-    saveMs: spread(), pathMs: spread(), clipMs: spread(), drawImageMs: spread(), setTransformMs: spread(), fillRectMs: spread(),
-    saves: 0, restores: 0, clips: 0, drawImages: 0, setTransforms: 0, fillRects: 0, paths: 0,
-    behindFlakes: 0, frontFlakes: 0, glassPaints: 0, baseBuilds: 0, santaPaints: 0, santaSame: 0, width: 0, height: 0, baseWidth: 0, baseHeight: 0,
+    frames: 0,
+    steps: 0,
+    maxStepsPerFrame: 0,
+    maxGapMs: 0,
+    callbackMs: spread(),
+    outsideMs: spread(),
+    longTasks: { count: 0, max: 0 },
+    longFrames: { count: 0, max: 0 },
+    heapDrops: 0,
+    workMs: spread(),
+    glassMs: spread(),
+    behindMs: spread(),
+    shapesMs: spread(),
+    frontMs: spread(),
+    baseMs: spread(),
+    totalMs: spread(),
+    inputsMs: spread(),
+    shadowsMs: spread(),
+    facesMs: spread(),
+    shapesRestMs: spread(),
+    otherMs: spread(),
+    santaMs: spread(),
+    shapesClipMs: spread(),
+    shapesDrawMs: spread(),
+    shapesRedraws: 0,
+    shapesCalls: 0,
+    shapesSameInputs: 0,
+    saveMs: spread(),
+    pathMs: spread(),
+    clipMs: spread(),
+    drawImageMs: spread(),
+    setTransformMs: spread(),
+    fillRectMs: spread(),
+    saves: 0,
+    restores: 0,
+    clips: 0,
+    drawImages: 0,
+    setTransforms: 0,
+    fillRects: 0,
+    paths: 0,
+    behindFlakes: 0,
+    frontFlakes: 0,
+    glassPaints: 0,
+    baseBuilds: 0,
+    santaPaints: 0,
+    santaSame: 0,
+    width: 0,
+    height: 0,
+    baseWidth: 0,
+    baseHeight: 0,
   };
 }
 
@@ -218,7 +294,7 @@ function add(into: Spread, value: number): void {
   into.max = Math.max(into.max, value);
 }
 
-export function createFrameTrace(now: () => number): FrameTrace {
+export function createFrameTrace(_now: () => number): FrameTrace {
   let second = emptySecond();
   /** The last second take() handed over; peek shows it while the second so far is too young to read (XMAS-113). */
   let previous: TraceSecond | null = null;

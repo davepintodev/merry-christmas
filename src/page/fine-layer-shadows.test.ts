@@ -2,10 +2,27 @@
 // file runs long: the floor shadows the layer fills on the fake page (see
 // tests/helpers/fine-page.ts), checked against the CPU renderer's shadows.
 import { describe, expect, it } from 'vitest';
-import { globeShapes, onFloor } from '../scene/shapes.ts';
-import { renderShadowSteps, shadowDrawList } from '../scene/shape-draw-list.ts';
+import {
+  BH,
+  BOX,
+  BW,
+  ctxOf,
+  type FakeContext,
+  type Fill,
+  frame,
+  fresh,
+  H,
+  LAYOUT,
+  layersOf,
+  near,
+  SITE,
+  setup,
+  useFakePage,
+  W,
+} from '../../tests/helpers/fine-page.ts';
 import { IDENTITY, type Point } from '../../tests/helpers/matrix.ts';
-import { BH, BOX, BW, ctxOf, frame, fresh, H, LAYOUT, layersOf, near, setup, SITE, useFakePage, W, type FakeContext, type Fill } from '../../tests/helpers/fine-page.ts';
+import { renderShadowSteps, shadowDrawList } from '../scene/shape-draw-list.ts';
+import { globeShapes, onFloor } from '../scene/shapes.ts';
 
 useFakePage();
 
@@ -17,7 +34,10 @@ function resolved(fill: Fill): { rgb: number; alpha: number } {
   if (hex) return { rgb: Number.parseInt(hex[1] ?? '0', 16), alpha: fill.alpha };
   const fn = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(fill.style);
   if (!fn) return { rgb: -1, alpha: Number.NaN };
-  return { rgb: (Number(fn[1]) << 16) | (Number(fn[2]) << 8) | Number(fn[3]), alpha: fill.alpha * (fn[4] === undefined ? 1 : Number(fn[4])) };
+  return {
+    rgb: (Number(fn[1]) << 16) | (Number(fn[2]) << 8) | Number(fn[3]),
+    alpha: fill.alpha * (fn[4] === undefined ? 1 : Number(fn[4])),
+  };
 }
 
 /** The device pixels (of a w x h canvas) a context's fills cover, after their clips. */
@@ -54,7 +74,7 @@ describe('makeFineLayer: the shadows', () => {
     }
   });
 
-  it('covers the device pixels renderShadowSteps covers at the same scale: the same shadow on the screen\'s grid, disc clip included', () => {
+  it("covers the device pixels renderShadowSteps covers at the same scale: the same shadow on the screen's grid, disc clip included", () => {
     for (const turn of [0.4, 1.7, 3.0, 5.9]) {
       const { main, layer } = fresh();
       layer.draw(frame({ turn }), SITE);
@@ -87,7 +107,7 @@ describe('makeFineLayer: the shadows', () => {
         expect(cover.size).toBeGreaterThan(0);
         const outside: number[] = [];
         for (const i of cover) {
-          const ax = BOX.left + (((i % dw) + 0.5) / site.scale) - cx;
+          const ax = BOX.left + ((i % dw) + 0.5) / site.scale - cx;
           const ay = BOX.top + (Math.floor(i / dw) + 0.5) / site.scale - cy;
           // A device pixel centre on the disc's rim may go either way by float; the disc is only 1 / scale wider.
           if (!onFloorLoose(ax, ay, 1 / site.scale)) outside.push(i);
@@ -106,7 +126,8 @@ describe('makeFineLayer: the shadows', () => {
     const cutBy = (fills: Fill[]): number => {
       let cut = 0;
       for (const fill of fills) {
-        for (let y = 0; y < BH * k; y++) for (let x = 0; x < BW * k; x++) if (fill.region(x + 0.5, y + 0.5) && !fill.clips.every((c) => c(x + 0.5, y + 0.5))) cut += 1;
+        for (let y = 0; y < BH * k; y++)
+          for (let x = 0; x < BW * k; x++) if (fill.region(x + 0.5, y + 0.5) && !fill.clips.every((c) => c(x + 0.5, y + 0.5))) cut += 1;
       }
       return cut;
     };
@@ -170,7 +191,7 @@ describe('makeFineLayer: the shadows', () => {
     }
   });
 
-  it('does not keep last frame\'s shadows (the layer is cleared before the fills of a frame), and restores the context so the disc clip does not leak', () => {
+  it("does not keep last frame's shadows (the layer is cleared before the fills of a frame), and restores the context so the disc clip does not leak", () => {
     const { main, layer } = setup();
     layer.draw(frame({ turn: 0.4 }), SITE);
     const ctx = ctxOf(layersOf(main).shapes);
@@ -187,5 +208,13 @@ describe('makeFineLayer: the shadows', () => {
 
 /** The floor disc test, allowing the rim to be `slack` art units off (a device pixel's own width). */
 function onFloorLoose(x: number, y: number, slack: number): boolean {
-  return onFloor(x, y) || [[slack, 0], [-slack, 0], [0, slack], [0, -slack]].some(([dx = 0, dy = 0]) => onFloor(x + dx, y + dy));
+  return (
+    onFloor(x, y) ||
+    [
+      [slack, 0],
+      [-slack, 0],
+      [0, slack],
+      [0, -slack],
+    ].some(([dx = 0, dy = 0]) => onFloor(x + dx, y + dy))
+  );
 }

@@ -6,11 +6,11 @@
 // lettering, and each shape casts a flat shadow of its own silhouette on the
 // floor to its right, away from the disc at the top left (XMAS-21 7.2-7.4).
 import { masterColours } from '../../art/colours.ts';
-import type { PhaseReading } from '../shared/clock.ts';
-import { blendShade, edgeCoverage } from './blend.ts';
-import type { SceneLayout } from './frame.ts';
 import type { Drawing } from '../shared/art.generated.ts';
-import { globeShapes, onFloor, projectPoint, projectShape, sheet, wrapTurn, type GlobeShape, type ProjectedFace } from './shapes.ts';
+import type { PhaseReading } from '../shared/clock.ts';
+import { blendShade } from './blend.ts';
+import type { SceneLayout } from './frame.ts';
+import { type GlobeShape, globeShapes, onFloor, type ProjectedFace, projectPoint, projectShape, sheet, wrapTurn } from './shapes.ts';
 
 /** The master list's colours as numbers, so a drawing's pixel is a colour. */
 const COLOUR_NUMBERS: readonly number[] = masterColours.map((colour) => Number.parseInt(colour.slice(1), 16));
@@ -67,8 +67,10 @@ export function faceAxes(show: ProjectedFace): FaceDraw {
   const drawing = sheet(show.drawing);
   const ring = show.corners;
   const [p, q, r, s] = ring;
-  if (ring.length === 4 && p !== undefined && q !== undefined && s !== undefined) return { drawing, a: [p[0], p[1]], b: [q[0], q[1]], d: [s[0], s[1]] };
-  if (ring.length !== 3 || p === undefined || q === undefined || r === undefined) throw new Error(`${show.drawing} needs three or four corners`);
+  if (ring.length === 4 && p !== undefined && q !== undefined && s !== undefined)
+    return { drawing, a: [p[0], p[1]], b: [q[0], q[1]], d: [s[0], s[1]] };
+  if (ring.length !== 3 || p === undefined || q === undefined || r === undefined)
+    throw new Error(`${show.drawing} needs three or four corners`);
   const lift: [number, number] = [q[0] - (p[0] + r[0]) / 2, q[1] - (p[1] + r[1]) / 2];
   const top: [number, number] = [p[0] + lift[0], p[1] + lift[1]];
   return { drawing, a: top, b: [r[0] + lift[0], r[1] + lift[1]], d: [top[0], top[1] + drawing.height], clip: ring };
@@ -102,7 +104,7 @@ function coverFace(cover: Float64Array, box: Box, layout: SceneLayout, face: Fac
   const by = (d[1] - a[1]) / drawing.height;
   const det = ax * by - bx * ay;
   if (Math.abs(det) < 1e-12) return; // edge-on: no pixel of it shows
-  const scale = Math.abs(det);
+  const _scale = Math.abs(det);
   const iux = by / det;
   const iuy = -bx / det;
   const ivx = -ay / det;
@@ -113,7 +115,10 @@ function coverFace(cover: Float64Array, box: Box, layout: SceneLayout, face: Fac
   const right = Math.min(box.left + box.width - 1, Math.ceil((cx + extent.right) * zoom) + 1);
   const top = Math.max(box.top, Math.floor((cy + extent.top) * zoom) - 1);
   const bottom = Math.min(box.top + box.height - 1, Math.ceil((cy + extent.bottom) * zoom) + 1);
-  const toDrawing = ([px, py]: readonly [number, number]): [number, number] => [iux * (px - a[0]) + iuy * (py - a[1]), ivx * (px - a[0]) + ivy * (py - a[1])];
+  const toDrawing = ([px, py]: readonly [number, number]): [number, number] => [
+    iux * (px - a[0]) + iuy * (py - a[1]),
+    ivx * (px - a[0]) + ivy * (py - a[1]),
+  ];
   const outline = clip?.map(toDrawing);
   const slack = 1e-9;
   for (let y = top; y <= bottom; y++) {
@@ -127,7 +132,13 @@ function coverFace(cover: Float64Array, box: Box, layout: SceneLayout, face: Fac
       const v = ivx * dx + ivy * dy;
       if (u < -slack || v < -slack || u >= drawing.width + slack || v >= drawing.height + slack) continue;
       if (outline !== undefined && !insideConvex(outline, u, v)) continue;
-      const colour = COLOUR_NUMBERS[(drawing.pixels[Math.min(drawing.height - 1, Math.max(0, Math.floor(v))) * drawing.width + Math.min(drawing.width - 1, Math.max(0, Math.floor(u)))] ?? 0) - 1];
+      const colour =
+        COLOUR_NUMBERS[
+          (drawing.pixels[
+            Math.min(drawing.height - 1, Math.max(0, Math.floor(v))) * drawing.width +
+              Math.min(drawing.width - 1, Math.max(0, Math.floor(u)))
+          ] ?? 0) - 1
+        ];
       if (colour === undefined) continue;
       const index = ((y - box.top) * box.width + (x - box.left)) * 4;
       if ((cover[index + 3] ?? 0) >= 1) continue;
@@ -199,7 +210,10 @@ export function paintShape(picture: Uint32Array, width: number, layout: SceneLay
       const index = ((y - box.top) * box.width + (x - box.left)) * 4;
       const share = cover[index + 3] ?? 0;
       if (share <= 0) continue;
-      const colour = (Math.round((cover[index] ?? 0) / share) << 16) | (Math.round((cover[index + 1] ?? 0) / share) << 8) | Math.round((cover[index + 2] ?? 0) / share);
+      const colour =
+        (Math.round((cover[index] ?? 0) / share) << 16) |
+        (Math.round((cover[index + 1] ?? 0) / share) << 8) |
+        Math.round((cover[index + 2] ?? 0) / share);
       paintPixel(picture, y * width + x, colour, Math.min(1, share));
     }
   }
@@ -311,7 +325,13 @@ export function insidePolygon(polygon: readonly (readonly [number, number])[], x
  * A pixel under several shadows takes the shade once, so overlapping shadows
  * never stack into one denser block.
  */
-export function paintShadows(picture: Uint32Array, width: number, layout: SceneLayout, polygons: readonly (readonly (readonly [number, number])[])[], zoom = 1): void {
+export function paintShadows(
+  picture: Uint32Array,
+  width: number,
+  layout: SceneLayout,
+  polygons: readonly (readonly (readonly [number, number])[])[],
+  zoom = 1,
+): void {
   const { cx, cy } = layout.globe;
   const xs = polygons.flatMap((polygon) => polygon.map(([x]) => x));
   const ys = polygons.flatMap((polygon) => polygon.map(([, y]) => y));
@@ -332,7 +352,11 @@ export function paintShadows(picture: Uint32Array, width: number, layout: SceneL
     for (let x = left; x <= right; x++) {
       const dx = (x + 0.5) / zoom - cx;
       // The shadow lies on the floor disc and nowhere else.
-      if (!onFloor(dx, dy) || !boxes.some((box) => dx >= box.left && dx <= box.right && dy >= box.top && dy <= box.bottom && insidePolygon(box.polygon, dx, dy))) continue;
+      if (
+        !onFloor(dx, dy) ||
+        !boxes.some((box) => dx >= box.left && dx <= box.right && dy >= box.top && dy <= box.bottom && insidePolygon(box.polygon, dx, dy))
+      )
+        continue;
       paintPixel(picture, y * width + x, SHADOW_INK, SHADOW_STRENGTH);
     }
   }
@@ -387,6 +411,18 @@ export function drawShapes(
   const t = wrapTurn(turn);
   const order = shapesFarFirst(shapes, t);
   if (parts === 'none') return;
-  paintShadows(picture, width, layout, order.map((shape) => shadowPolygon(shape, t)));
-  if (parts === 'all') for (const shape of order) paintShape(picture, width, layout, projectShape(shape, t).map((face) => faceAxes(face)));
+  paintShadows(
+    picture,
+    width,
+    layout,
+    order.map((shape) => shadowPolygon(shape, t)),
+  );
+  if (parts === 'all')
+    for (const shape of order)
+      paintShape(
+        picture,
+        width,
+        layout,
+        projectShape(shape, t).map((face) => faceAxes(face)),
+      );
 }

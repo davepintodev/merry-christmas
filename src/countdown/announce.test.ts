@@ -6,7 +6,7 @@
 // reads "Less than a minute until Christmas". Seconds are never spoken.
 import { describe, expect, it } from 'vitest';
 import type { TimeLeft } from '../shared/clock.ts';
-import { GREETING, announcement, spokenTime } from './announce.ts';
+import { announcement, GREETING, spokenTime } from './announce.ts';
 
 const left = (days: number, hours: number, minutes: number, seconds = 0): TimeLeft => ({
   christmasDay: false,

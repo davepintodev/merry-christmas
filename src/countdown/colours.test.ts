@@ -2,7 +2,7 @@
 // through the 30-minute blends. Every pure phase colour is a master colour.
 import { describe, expect, it } from 'vitest';
 import { masterColours, phaseColours } from '../../art/colours.ts';
-import { phaseAt, type PhaseName } from '../shared/clock.ts';
+import { type PhaseName, phaseAt } from '../shared/clock.ts';
 import { mixHex, skyAndInk } from './colours.ts';
 
 const PHASES: PhaseName[] = ['dawn', 'frosty-morning', 'sunset', 'purple-night'];
@@ -138,9 +138,11 @@ describe('skyAndInk', () => {
       for (const share of [0, 0.1, 0.4, 0.5, 0.8, 0.99, 1]) {
         const colours = skyAndInk({ from, to, share });
         const want =
-          colours.ink === phaseColours[from].ink ? phaseColours[from].shadow
-          : colours.ink === phaseColours[to].ink ? phaseColours[to].shadow
-          : null;
+          colours.ink === phaseColours[from].ink
+            ? phaseColours[from].shadow
+            : colours.ink === phaseColours[to].ink
+              ? phaseColours[to].shadow
+              : null;
         expect(colours.shadow, `${from}->${to} at ${share}`).toBe(want);
       }
     },
@@ -159,8 +161,6 @@ describe('skyAndInk', () => {
     const mid = skyAndInk(phaseAt(new Date(2026, 11, 1, 6, 30, 0)));
     expect(mid.sky).toBe(mixHex(phaseColours['purple-night'].sky, phaseColours.dawn.sky, 0.5));
     // 08:00 is the centre of the dawn -> frosty-morning blend; its shape is free.
-    expect(skyAndInk(phaseAt(new Date(2026, 11, 1, 8, 0, 0)))).toEqual(
-      skyAndInk({ from: 'dawn', to: 'frosty-morning', share: 0.5 }),
-    );
+    expect(skyAndInk(phaseAt(new Date(2026, 11, 1, 8, 0, 0)))).toEqual(skyAndInk({ from: 'dawn', to: 'frosty-morning', share: 0.5 }));
   });
 });

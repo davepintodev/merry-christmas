@@ -2,7 +2,7 @@
 // run as a child process with Node type stripping against temp dirs that
 // hold made-up built files. Random bytes are incompressible, so their
 // Brotli size is close to their input size.
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { type SpawnSyncReturns, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -33,7 +33,7 @@ describe('check-caps CLI', () => {
   it('exits 0 and prints the table for a small passing set', () => {
     const dir = tempDir();
     mkdirSync(path.join(dir, 'assets'));
-    writeFileSync(path.join(dir, 'index.html'), '<html>' + 'digit '.repeat(200) + '</html>');
+    writeFileSync(path.join(dir, 'index.html'), `<html>${'digit '.repeat(200)}</html>`);
     writeFileSync(path.join(dir, '_headers'), '/*\n  X-Content-Type-Options: nosniff\n');
     writeFileSync(path.join(dir, 'assets', 'scene-abc123.js'), randomBytes(1_000));
     const r = runCaps([dir]);

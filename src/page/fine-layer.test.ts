@@ -7,24 +7,52 @@
 // the scene canvas's glass uses.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { masterColours } from '../../art/colours.ts';
-import { leanBox } from '../scene/lean.ts';
+import {
+  BH,
+  BOX,
+  BW,
+  baseOf,
+  type Call,
+  ctxOf,
+  type FakeCanvas,
+  type FakeContext,
+  type Fill,
+  FRACTIONAL,
+  frame,
+  fresh,
+  H,
+  LAYOUT,
+  layersOf,
+  NARROW,
+  near,
+  type Put,
+  page,
+  type Rect,
+  type Region,
+  SITE,
+  setup,
+  useFakePage,
+  W,
+} from '../../tests/helpers/fine-page.ts';
+import { IDENTITY, type Matrix, type Point, through } from '../../tests/helpers/matrix.ts';
 import { BASE_ROWS, BASE_WIDTH, renderBase } from '../scene/base-fine.ts';
 import { sceneLayout } from '../scene/frame.ts';
+import type { GlassLayer } from '../scene/glass-layer.ts';
 import { BASE_SINK, NO_FRONT } from '../scene/globe.ts';
-import { globeShapes } from '../scene/shapes.ts';
+import { leanBox } from '../scene/lean.ts';
 import { shapeDrawList } from '../scene/shape-draw-list.ts';
+import { globeShapes } from '../scene/shapes.ts';
 import type { FaceDraw } from '../scene/shapes-draw.ts';
 import { flakeSize, type SnowStep } from '../scene/snow-draw-list.ts';
-import type { GlassLayer } from '../scene/glass-layer.ts';
-import type { FineTrace } from './frame-trace.ts';
 import type { FineFrame, FineSite } from './fine-layer.ts';
-import { IDENTITY, through, type Matrix, type Point } from '../../tests/helpers/matrix.ts';
-import { BH, BOX, BW, ctxOf, FakeCanvas, FakeContext, frame, FRACTIONAL, fresh, H, LAYOUT, layersOf, baseOf, NARROW, near, page, setup, SITE, useFakePage, W, type Call, type Fill, type Put, type Rect, type Region } from '../../tests/helpers/fine-page.ts';
+import type { FineTrace } from './frame-trace.ts';
 
 useFakePage();
 
 /** The '#rrggbb' a flake's colour is drawn in. */
-function hex(colour: number): string { return `#${colour.toString(16).padStart(6, '0')}`; }
+function hex(colour: number): string {
+  return `#${colour.toString(16).padStart(6, '0')}`;
+}
 
 /** The device pixels ("x,y", sorted, once each) that rects cover. */
 function keysOf(rects: readonly Rect[]): string[] {
@@ -33,14 +61,23 @@ function keysOf(rects: readonly Rect[]): string[] {
   return [...out].sort();
 }
 
-function px(value: string): number { return Number.parseFloat(value); }
+function px(value: string): number {
+  return Number.parseFloat(value);
+}
 
 /** The matrix and clip the layer should use for a step, worked out from the step alone. */
 function expectedMatrix(step: FaceDraw, k: number): Matrix {
   const ox = (LAYOUT.globe.cx - BOX.left) * k;
   const oy = (LAYOUT.globe.cy - BOX.top) * k;
   const { a, b, d, drawing } = step;
-  return [(k * (b[0] - a[0])) / drawing.width, (k * (b[1] - a[1])) / drawing.width, (k * (d[0] - a[0])) / drawing.height, (k * (d[1] - a[1])) / drawing.height, ox + k * a[0], oy + k * a[1]];
+  return [
+    (k * (b[0] - a[0])) / drawing.width,
+    (k * (b[1] - a[1])) / drawing.width,
+    (k * (d[0] - a[0])) / drawing.height,
+    (k * (d[1] - a[1])) / drawing.height,
+    ox + k * a[0],
+    oy + k * a[1],
+  ];
 }
 
 /** The device corners (top-left, top-right, bottom-left, bottom-right) the layer should cover for a step: the drawing's own footprint. */
@@ -54,11 +91,23 @@ function expectedQuad(step: FaceDraw, k: number): Point[] {
 function drawnQuad(call: Call): Point[] | undefined {
   const a = call.args;
   // drawImage(img, dx, dy), (img, dx, dy, dw, dh) and (img, sx, sy, sw, sh, dx, dy, dw, dh): the destination is the last two or four numbers.
-  const [dx, dy, dw, dh] = a.length === 2 ? [a[0], a[1], undefined, undefined] : a.length === 4 ? a : a.length === 8 ? a.slice(4) : [undefined, undefined, undefined, undefined];
+  const [dx, dy, dw, dh] =
+    a.length === 2
+      ? [a[0], a[1], undefined, undefined]
+      : a.length === 4
+        ? a
+        : a.length === 8
+          ? a.slice(4)
+          : [undefined, undefined, undefined, undefined];
   if (dx === undefined || dy === undefined) return undefined;
   const w = dw ?? call.source.width;
   const h = dh ?? call.source.height;
-  return [through(call.matrix, dx, dy), through(call.matrix, dx + w, dy), through(call.matrix, dx, dy + h), through(call.matrix, dx + w, dy + h)];
+  return [
+    through(call.matrix, dx, dy),
+    through(call.matrix, dx + w, dy),
+    through(call.matrix, dx, dy + h),
+    through(call.matrix, dx + w, dy + h),
+  ];
 }
 
 /** How far a face's drawn quad may stray from its footprint: about one art pixel (or one bitmap pixel, if larger) of growth or padding. */
@@ -170,7 +219,7 @@ describe('makeFineLayer: lined up with the glass', () => {
     expect(px(shapes.style.width)).toBeCloseTo((wideBox.right - wideBox.left + 1) * 2, 6);
   });
 
-  it('does not touch the canvases\' sizes or styles when nothing changed (a size change would clear them)', () => {
+  it("does not touch the canvases' sizes or styles when nothing changed (a size change would clear them)", () => {
     const { main, layer } = setup();
     layer.draw(frame(), SITE);
     const { behind, shapes, fronts } = layersOf(main);
@@ -221,17 +270,25 @@ describe('makeFineLayer: the shapes with canvas transforms', () => {
     const { main, layer } = setup();
     layer.draw(frame({ turn: 0.4 }), SITE);
     const made = page.made.length;
-    const first = new Set(ctxOf(layersOf(main).shapes).calls.splice(0).map((c) => c.source));
+    const first = new Set(
+      ctxOf(layersOf(main).shapes)
+        .calls.splice(0)
+        .map((c) => c.source),
+    );
     layer.draw(frame({ turn: 0.4 }), SITE);
     layer.draw(frame({ turn: 0.45 }), SITE);
     expect(page.made.length).toBe(made);
-    const later = new Set(ctxOf(layersOf(main).shapes).calls.splice(0).map((c) => c.source));
+    const later = new Set(
+      ctxOf(layersOf(main).shapes)
+        .calls.splice(0)
+        .map((c) => c.source),
+    );
     expect(later).toEqual(first);
     // Not one bitmap per face: faces with the same drawing share. The flakes behind are on a canvas of their own, so none is among them.
     expect(first.size).toBeLessThanOrEqual(new Set(shapeDrawList(0.4).map((s) => s.drawing)).size);
   });
 
-  it('a bitmap holds the drawing\'s own colours, only those, and is clear somewhere', () => {
+  it("a bitmap holds the drawing's own colours, only those, and is clear somewhere", () => {
     const { main, layer } = setup();
     layer.draw(frame(), SITE);
     const colours = masterColours.map((c) => Number.parseInt(c.slice(1), 16));
@@ -262,12 +319,19 @@ describe('makeFineLayer: the shapes with canvas transforms', () => {
     // Each drawing's colours are all in a bitmap about its size.
     for (const step of shapeDrawList(0.4)) {
       const want = new Set([...step.drawing.pixels].filter((n) => n !== 0).map((n) => colours[n - 1] ?? 0));
-      const home = sources.some((bitmap) => bitmap.width >= step.drawing.width && bitmap.width <= step.drawing.width + 4 && bitmap.height >= step.drawing.height && bitmap.height <= step.drawing.height + 4 && [...want].every((c) => colourSets.get(bitmap)?.has(c)));
-      expect(home, 'a bitmap holds the drawing\'s colours').toBe(true);
+      const home = sources.some(
+        (bitmap) =>
+          bitmap.width >= step.drawing.width &&
+          bitmap.width <= step.drawing.width + 4 &&
+          bitmap.height >= step.drawing.height &&
+          bitmap.height <= step.drawing.height + 4 &&
+          [...want].every((c) => colourSets.get(bitmap)?.has(c)),
+      );
+      expect(home, "a bitmap holds the drawing's colours").toBe(true);
     }
   });
 
-  it('clips a gable to its triangle in device pixels, before the drawing\'s own transform, and restores after every face', () => {
+  it("clips a gable to its triangle in device pixels, before the drawing's own transform, and restores after every face", () => {
     const { main, layer } = setup();
     const k = SITE.scale;
     const ox = (LAYOUT.globe.cx - BOX.left) * k;
@@ -285,7 +349,14 @@ describe('makeFineLayer: the shapes with canvas transforms', () => {
         gables++;
         const clip = step.clip ?? [];
         let n = at;
-        while (n < clips.length && !clip.every(([x, y], j) => Math.hypot((clips[n]?.[j]?.x ?? Number.NaN) - (ox + k * x), (clips[n]?.[j]?.y ?? Number.NaN) - (oy + k * y)) <= 2 * k)) n++;
+        while (
+          n < clips.length &&
+          !clip.every(
+            ([x, y], j) =>
+              Math.hypot((clips[n]?.[j]?.x ?? Number.NaN) - (ox + k * x), (clips[n]?.[j]?.y ?? Number.NaN) - (oy + k * y)) <= 2 * k,
+          )
+        )
+          n++;
         expect(n, 'the gable is clipped to its triangle').toBeLessThan(clips.length);
         at = n + 1;
       });
@@ -319,10 +390,14 @@ describe('makeFineLayer: the shapes with canvas transforms', () => {
   it('is exact at a whole-turn turn and a negative turn: the same faces as turn 0', () => {
     const { main, layer } = setup();
     layer.draw(frame({ turn: 0 }), SITE);
-    const base = ctxOf(layersOf(main).shapes).calls.splice(0).map((c) => c.matrix);
+    const base = ctxOf(layersOf(main).shapes)
+      .calls.splice(0)
+      .map((c) => c.matrix);
     for (const turn of [2 * Math.PI, -2 * Math.PI, 6 * Math.PI]) {
       layer.draw(frame({ turn }), SITE);
-      const calls = ctxOf(layersOf(main).shapes).calls.splice(0).map((c) => c.matrix);
+      const calls = ctxOf(layersOf(main).shapes)
+        .calls.splice(0)
+        .map((c) => c.matrix);
       expect(calls).toHaveLength(base.length);
       calls.forEach((m, i) => expect(near(m, base[i] ?? [])).toBe(true));
     }
@@ -480,7 +555,7 @@ describe('makeFineLayer: the flakes in front', () => {
   const cy = LAYOUT.globe.cy - BOX.top;
   const step = (x: number, y: number, colour: number): SnowStep => ({ x, y, colour, shape: [[0, 0]], depth: 20 });
 
-  it('is clear where no flake drew: the canvas is the box at the screen\'s size, cleared, with nothing drawn on it', () => {
+  it("is clear where no flake drew: the canvas is the box at the screen's size, cleared, with nothing drawn on it", () => {
     const { main, layer } = setup();
     layer.draw(frame(), SITE);
     const ctx = ctxOf(layersOf(main).fronts);
@@ -491,7 +566,10 @@ describe('makeFineLayer: the flakes in front', () => {
 
   it('puts a flake opaque, with its own red, green and blue, at its place in the box, and a plus flake as five squares', () => {
     const { main, layer } = setup();
-    layer.draw(frame({ snowFront: [step(0, 0, 0x112233), step(-5, 3, 0xfdfcfb), step(4, -9, 0x000000) /* black is a colour, not "nothing" */] }), SITE);
+    layer.draw(
+      frame({ snowFront: [step(0, 0, 0x112233), step(-5, 3, 0xfdfcfb), step(4, -9, 0x000000) /* black is a colour, not "nothing" */] }),
+      SITE,
+    );
     const { lit } = ctxOf(layersOf(main).fronts);
     expect(lit).toEqual([
       { x: k * cx, y: k * cy, w: size, h: size, style: '#112233' },
@@ -499,10 +577,18 @@ describe('makeFineLayer: the flakes in front', () => {
       { x: k * (cx + 4), y: k * (cy - 9), w: size, h: size, style: '#000000' },
     ]);
     // A plus flake is five squares of the flake size, spaced by that size.
-    const plus: SnowStep['shape'] = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
+    const plus: SnowStep['shape'] = [
+      [0, 0],
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ];
     layer.draw(frame({ snowFront: [{ x: 2, y: 3, colour: 0x123456, shape: plus, depth: 20 }] }), SITE);
     const [x, y] = [k * (cx + 2), k * (cy + 3)];
-    expect(ctxOf(layersOf(main).fronts).lit).toEqual(plus.map(([dx = 0, dy = 0]) => ({ x: x + dx * size, y: y + dy * size, w: size, h: size, style: '#123456' })));
+    expect(ctxOf(layersOf(main).fronts).lit).toEqual(
+      plus.map(([dx = 0, dy = 0]) => ({ x: x + dx * size, y: y + dy * size, w: size, h: size, style: '#123456' })),
+    );
   });
 
   it('drops a flake the lean pushes out of the box instead of wrapping it onto the next row', () => {
@@ -513,12 +599,12 @@ describe('makeFineLayer: the flakes in front', () => {
     const inBox = ctxOf(layersOf(main).fronts).lit.filter((r) => r.x < BW * k && r.x + r.w > 0);
     expect(inBox.length).toBeGreaterThan(0);
     for (const r of inBox) {
-      expect(r.y, 'only the second flake\'s rows are lit').toBeGreaterThanOrEqual(10 * k);
+      expect(r.y, "only the second flake's rows are lit").toBeGreaterThanOrEqual(10 * k);
       expect(r.y).toBeLessThan(10 * k + size);
     }
   });
 
-  it('does not keep the last frame\'s flakes: a flake gone from the frame is cleared from the canvas and nothing is drawn again', () => {
+  it("does not keep the last frame's flakes: a flake gone from the frame is cleared from the canvas and nothing is drawn again", () => {
     const { main, layer } = setup();
     layer.draw(frame({ snowFront: [step(0, 0, 0x445566)] }), SITE);
     const ctx = ctxOf(layersOf(main).fronts);
@@ -560,7 +646,8 @@ describe('makeFineLayer: a leaning flake is one block moved by the shear at its 
   const gy = LAYOUT.globe.cy - BOX.top;
   const WHITE = 0xffffff;
   const BEHIND = 0xaebcf0;
-  const blockKeys = (x: number, y: number): string[] => Array.from({ length: size * size }, (_, i) => `${x + (i % size)},${y + Math.floor(i / size)}`);
+  const blockKeys = (x: number, y: number): string[] =>
+    Array.from({ length: size * size }, (_, i) => `${x + (i % size)},${y + Math.floor(i / size)}`);
   const sorted = (keys: string[]): string[] => [...new Set(keys)].sort();
   /** A flake at art offset (ax, ay) from the globe's centre, and where the shear puts its block's left: null when the rounding is not clear. */
   function placed(ax: number, ay: number, lean: number): { top: number; x: number; d: number } | null {
@@ -577,7 +664,8 @@ describe('makeFineLayer: a leaning flake is one block moved by the shear at its 
     for (let ay = 8 - gy; ay <= 60 && out.length < 5; ay += 7.31) {
       const ax = out.length * 9 - 18;
       const at = placed(ax, ay, lean);
-      if (at !== null) out.push({ ...at, step: (colour: number, depth: number): SnowStep => ({ x: ax, y: ay, colour, shape: [[0, 0]], depth }) });
+      if (at !== null)
+        out.push({ ...at, step: (colour: number, depth: number): SnowStep => ({ x: ax, y: ay, colour, shape: [[0, 0]], depth }) });
     }
     return out;
   };
@@ -586,7 +674,10 @@ describe('makeFineLayer: a leaning flake is one block moved by the shear at its 
     for (const lean of [0.1, -0.15]) {
       const list = cases(lean);
       expect(new Set(list.map((c) => c.d)).size, 'different shears').toBeGreaterThan(2);
-      expect(list.some((c) => c.d % k !== 0), 'a shear that is not a whole art pixel').toBe(true);
+      expect(
+        list.some((c) => c.d % k !== 0),
+        'a shear that is not a whole art pixel',
+      ).toBe(true);
       const { main, layer } = fresh();
       layer.draw(frame({ lean, snowFront: list.map((c) => c.step(WHITE, 20)) }), SITE);
       expect(keysOf(ctxOf(layersOf(main).fronts).lit)).toEqual(sorted(list.flatMap((c) => blockKeys(c.x, c.top))));
@@ -602,9 +693,15 @@ describe('makeFineLayer: a leaning flake is one block moved by the shear at its 
     }
   });
 
-  it('moves a tumbling flake (a plus) as one block by the shear at its centre, though its arms\' own rounding would differ', () => {
+  it("moves a tumbling flake (a plus) as one block by the shear at its centre, though its arms' own rounding would differ", () => {
     const lean = 0.3;
-    const plus: SnowStep['shape'] = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
+    const plus: SnowStep['shape'] = [
+      [0, 0],
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ];
     let found: { ay: number; d: number } | undefined;
     for (let ay = 8 - gy; ay <= 60 && found === undefined; ay++) {
       const v = lean * (BH * k - (gy + ay) * k);
@@ -621,7 +718,7 @@ describe('makeFineLayer: a leaning flake is one block moved by the shear at its 
   });
 });
 
-describe('makeFineLayer: the flakes on the screen\'s pixel grid (XMAS-84)', () => {
+describe("makeFineLayer: the flakes on the screen's pixel grid (XMAS-84)", () => {
   const k = SITE.scale;
   /** The globe's centre in box pixels, as the layer's snow is drawn from. */
   const cx = LAYOUT.globe.cx - BOX.left;
@@ -693,15 +790,18 @@ describe('makeFineLayer: the base', () => {
     });
   }
 
-  it.each([0, 0.5, 2.2])('draws true and puts exactly what renderBase draws on the base canvas at the screen\'s size (turn %s): hard colours, clear elsewhere', (turn) => {
-    const { main, layer } = setup();
-    expect(layer.draw(frame({ turn }), SITE)).toBe(true);
-    expect([baseOf(main).width, baseOf(main).height]).toEqual([BASE_WIDTH * SITE.scale, BASE_ROWS * SITE.scale]);
-    const image = baseImage(main);
-    expect(image.width).toBe(BASE_WIDTH * SITE.scale);
-    expect(image.height).toBe(BASE_ROWS * SITE.scale);
-    expect(Array.from(image.data)).toEqual(wanted(SITE.scale, turn));
-  });
+  it.each([0, 0.5, 2.2])(
+    "draws true and puts exactly what renderBase draws on the base canvas at the screen's size (turn %s): hard colours, clear elsewhere",
+    (turn) => {
+      const { main, layer } = setup();
+      expect(layer.draw(frame({ turn }), SITE)).toBe(true);
+      expect([baseOf(main).width, baseOf(main).height]).toEqual([BASE_WIDTH * SITE.scale, BASE_ROWS * SITE.scale]);
+      const image = baseImage(main);
+      expect(image.width).toBe(BASE_WIDTH * SITE.scale);
+      expect(image.height).toBe(BASE_ROWS * SITE.scale);
+      expect(Array.from(image.data)).toEqual(wanted(SITE.scale, turn));
+    },
+  );
 
   it('turns with the globe: a new turn puts a new image, which differs from the last', () => {
     const { main, layer } = setup();
@@ -767,7 +867,12 @@ describe('makeFineLayer: the glass layer (XMAS-92b)', () => {
   /** The glass's corner places, in the box's device pixels, when drawn upright. */
   const uprightCorners = (g: GlassLayer): Point[] => {
     const [x0, y0] = [(g.left - BOX.left) * K, (g.top - BOX.top) * K];
-    return [[x0, y0], [x0 + g.width * K, y0], [x0, y0 + g.height * K], [x0 + g.width * K, y0 + g.height * K]];
+    return [
+      [x0, y0],
+      [x0 + g.width * K, y0],
+      [x0, y0 + g.height * K],
+      [x0 + g.width * K, y0 + g.height * K],
+    ];
   };
   function drawGlass(lean: number, glass: GlassLayer = GLASS): { main: FakeCanvas; glassCtx: FakeContext; shapesCtx: FakeContext } {
     const { main, layer } = fresh();
@@ -802,7 +907,7 @@ describe('makeFineLayer: the glass layer (XMAS-92b)', () => {
   /** The first face the shapes layer draws at a lean with the glass on. */
   const firstFace = (ctx: FakeContext): Call => ctx.calls.find((c) => c.source.width < BW * K) as Call;
 
-  it('lands the glass upright at its box position at lean 0, and at a lean draws it once under the shapes\' shear: every corner moves lean x (box bottom - y) across, nothing copied in rows', () => {
+  it("lands the glass upright at its box position at lean 0, and at a lean draws it once under the shapes' shear: every corner moves lean x (box bottom - y) across, nothing copied in rows", () => {
     for (const lean of [0, 0.3, -0.35]) {
       const { glassCtx, shapesCtx } = drawGlass(lean);
       expect(glassCtx.calls, `one draw at lean ${lean}`).toHaveLength(1);
@@ -844,7 +949,7 @@ describe('makeFineLayer: the glass layer (XMAS-92b)', () => {
     expect(Array.from((glassPuts()[1] as Put).data)).not.toEqual(Array.from((glassPuts()[0] as Put).data));
   });
 
-  it('drops the glass canvas\'s picture when a later frame has no glass', () => {
+  it("drops the glass canvas's picture when a later frame has no glass", () => {
     const { main, layer } = setup();
     layer.draw(withGlass(GLASS), SITE);
     const ctx = ctxOf(glassCanvas(main));
@@ -870,7 +975,10 @@ describe('makeFineLayer: the shapes canvas is redrawn only when it changes (XMAS
     layer.draw(frame({ lean: 0.2, snowBehind: [flake(0, 0, -20)], snowFront: [flake(3, 3, 20)] }), SITE);
     const ctx = ctxOf(layersOf(main).shapes);
     const first = work(ctx);
-    expect(first.every((n) => n > 0), 'the first draw draws the shapes').toBe(true);
+    expect(
+      first.every((n) => n > 0),
+      'the first draw draws the shapes',
+    ).toBe(true);
     layer.draw(frame({ lean: 0.2, snowBehind: [flake(5, 2, -20)], snowFront: [flake(9, 1, 20)] }), SITE);
     layer.draw(frame({ lean: 0.2 }), SITE);
     expect(work(ctx)).toEqual(first);
@@ -964,7 +1072,13 @@ describe('makeFineLayer: the shapes canvas is redrawn only when it changes (XMAS
 
   it('a new glass does not redraw the shapes', () => {
     const { layer } = setup();
-    const glass = (fill: number): GlassLayer => ({ left: BOX.left + 10, top: BOX.top + 5, width: 20, height: 30, pixels: new Uint32Array(600).fill(fill) });
+    const glass = (fill: number): GlassLayer => ({
+      left: BOX.left + 10,
+      top: BOX.top + 5,
+      width: 20,
+      height: 30,
+      pixels: new Uint32Array(600).fill(fill),
+    });
     layer.draw({ ...frame(), glass: glass(0x336699) }, SITE);
     const ctx = ctxOf(page.order[3] as FakeCanvas);
     const glassCtx = ctxOf(page.order[1] as FakeCanvas);
@@ -976,7 +1090,34 @@ describe('makeFineLayer: the shapes canvas is redrawn only when it changes (XMAS
   });
 });
 
-const blank = (): FineTrace => ({ glassMs: -1, behindMs: -1, shapesMs: -1, frontMs: -1, baseMs: -1, shapesCalls: -1, behindFlakes: -1, frontFlakes: -1, shapesRedrawn: false, glassPainted: false, baseBuilt: false, santaMs: -1, santaPaints: -1, santaSame: -1, shapesClipMs: -1, shapesDrawMs: -1, shapesSameInputs: -1, totalMs: -1, inputsMs: -1, shadowsMs: -1, facesMs: -1, shapesRestMs: -1, width: 0, height: 0, baseWidth: 0, baseHeight: 0 });
+const blank = (): FineTrace => ({
+  glassMs: -1,
+  behindMs: -1,
+  shapesMs: -1,
+  frontMs: -1,
+  baseMs: -1,
+  shapesCalls: -1,
+  behindFlakes: -1,
+  frontFlakes: -1,
+  shapesRedrawn: false,
+  glassPainted: false,
+  baseBuilt: false,
+  santaMs: -1,
+  santaPaints: -1,
+  santaSame: -1,
+  shapesClipMs: -1,
+  shapesDrawMs: -1,
+  shapesSameInputs: -1,
+  totalMs: -1,
+  inputsMs: -1,
+  shadowsMs: -1,
+  facesMs: -1,
+  shapesRestMs: -1,
+  width: 0,
+  height: 0,
+  baseWidth: 0,
+  baseHeight: 0,
+});
 /** performance.now moves 2 ms per call, so any timed section reads above 0. */
 const tick = (): ReturnType<typeof vi.spyOn> => {
   let t = 0;
@@ -1000,7 +1141,8 @@ describe('makeFineLayer: the frame trace (XMAS-102)', () => {
 
   it('counts the shapes canvas drawImage calls and the flakes in each snow layer, per frame', () => {
     const { main, layer } = setup();
-    const flakes = (n: number, depth: number): SnowStep[] => Array.from({ length: n }, (_, i) => ({ x: i, y: i, colour: 0xaebcf0, shape: [[0, 0]], depth }));
+    const flakes = (n: number, depth: number): SnowStep[] =>
+      Array.from({ length: n }, (_, i) => ({ x: i, y: i, colour: 0xaebcf0, shape: [[0, 0]], depth }));
     const trace = blank();
     layer.draw(frame({ lean: 0, snowBehind: flakes(3, -20), snowFront: flakes(5, 20) }), { ...SITE, trace });
     const ctx = ctxOf(layersOf(main).shapes);
@@ -1026,7 +1168,17 @@ describe('makeFineLayer: the frame trace (XMAS-102)', () => {
     expect(trace.shapesDrawMs).toBeGreaterThan(0);
     expect(trace.shapesMs).toBeGreaterThanOrEqual(trace.shapesClipMs);
     layer.draw(frame(), { ...SITE, trace });
-    expect(trace).toMatchObject({ shapesRedrawn: false, shapesCalls: 0, behindFlakes: 0, frontFlakes: 0, glassPainted: false, baseBuilt: false, shapesClipMs: 0, shapesDrawMs: 0, shapesSameInputs: 0 });
+    expect(trace).toMatchObject({
+      shapesRedrawn: false,
+      shapesCalls: 0,
+      behindFlakes: 0,
+      frontFlakes: 0,
+      glassPainted: false,
+      baseBuilt: false,
+      shapesClipMs: 0,
+      shapesDrawMs: 0,
+      shapesSameInputs: 0,
+    });
   });
 
   it('counts a redraw with the same turn, scale, lean and size as same inputs: Santa moving, then the wipe frame; not the first draw', () => {
@@ -1098,19 +1250,38 @@ describe('makeFineLayer: the shapes cached below and above Santa (XMAS-108)', ()
     const ops: { seq: number; text: string }[] = [];
     const clip = (regions: Region[]): string => {
       let out = '';
-      for (let j = 0; j < 18; j++) for (let i = 0; i < 24; i++) out += regions.every((r) => r(((i + 0.5) * canvas.width) / 24, ((j + 0.5) * canvas.height) / 18)) ? '1' : '0';
+      for (let j = 0; j < 18; j++)
+        for (let i = 0; i < 24; i++)
+          out += regions.every((r) => r(((i + 0.5) * canvas.width) / 24, ((j + 0.5) * canvas.height) / 18)) ? '1' : '0';
       return out;
     };
-    ctx.fills.forEach((f) => ops.push({ seq: f.seq, text: `F ${f.style} ${f.alpha} ${f.points.map((p) => p.map((v) => v.toFixed(3))).join(';')} ${clip(f.clips)}` }));
+    ctx.fills.forEach((f) =>
+      ops.push({
+        seq: f.seq,
+        text: `F ${f.style} ${f.alpha} ${f.points.map((p) => p.map((v) => v.toFixed(3))).join(';')} ${clip(f.clips)}`,
+      }),
+    );
     ctx.calls.forEach((c, i) => {
       const source = c.source as unknown as FakeCanvas;
       const seq = ctx.drawAt[i] as number;
       const puts = ctxOf(source).puts;
-      const isCache = source !== canvas && puts.length === 0 && source.width === canvas.width && source.height === canvas.height && page.order.indexOf(source) === -1;
+      const isCache =
+        source !== canvas &&
+        puts.length === 0 &&
+        source.width === canvas.width &&
+        source.height === canvas.height &&
+        page.order.indexOf(source) === -1;
       if (isCache) flat(source).forEach((text, n) => ops.push({ seq: seq + n / 1000, text }));
-      else ops.push({ seq, text: `D ${source.width}x${source.height} ${c.args.join(',')} ${c.matrix.map((v) => v.toFixed(3)).join(',')} ${clip(c.clips)} ${inkOf(puts.at(-1))}` });
+      else
+        ops.push({
+          seq,
+          text: `D ${source.width}x${source.height} ${c.args.join(',')} ${c.matrix.map((v) => v.toFixed(3)).join(',')} ${clip(c.clips)} ${inkOf(puts.at(-1))}`,
+        });
     });
-    return ops.filter((o) => o.seq >= cleared).sort((a, b) => a.seq - b.seq).map((o) => o.text);
+    return ops
+      .filter((o) => o.seq >= cleared)
+      .sort((a, b) => a.seq - b.seq)
+      .map((o) => o.text);
   }
 
   /** A digest of the pixels a put wrote (its dirty rectangle): what was left from earlier frames outside it does not show. */
@@ -1118,7 +1289,9 @@ describe('makeFineLayer: the shapes cached below and above Santa (XMAS-108)', ()
     if (put === undefined) return '';
     const [x = 0, y = 0, w = put.width, h = put.height] = put.dirty ?? [];
     let sum = 0;
-    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) for (let c = 0; c < 4; c++) sum = (sum * 31 + (put.data[(j * put.width + i) * 4 + c] ?? 0) + 1) % 1000003;
+    for (let j = y; j < y + h; j++)
+      for (let i = x; i < x + w; i++)
+        for (let c = 0; c < 4; c++) sum = (sum * 31 + (put.data[(j * put.width + i) * 4 + c] ?? 0) + 1) % 1000003;
     return `${x},${y},${w},${h}:${sum}`;
   };
   const shapesOf = (main: FakeCanvas): FakeCanvas => layersOf(main).shapes;
@@ -1147,11 +1320,14 @@ describe('makeFineLayer: the shapes cached below and above Santa (XMAS-108)', ()
       const drawn = ctx.calls.slice(calls);
       expect(drawn.length).toBe(trace.shapesCalls);
       // Only whole-canvas layers and Santa's sprite are copied: no small face bitmap.
-      expect(drawn.every((c) => c.source.width >= shapesOf(main).width), `at ${t}`).toBe(true);
+      expect(
+        drawn.every((c) => c.source.width >= shapesOf(main).width),
+        `at ${t}`,
+      ).toBe(true);
     }
   });
 
-  it('draws the same shapes pixels with the cache as directly, at several times and across a change of Santa\'s split', () => {
+  it("draws the same shapes pixels with the cache as directly, at several times and across a change of Santa's split", () => {
     expect(splitAt(times.run[0] as number)).not.toBe(splitAt(times.other[0] as number));
     const { main, layer } = setup();
     for (const t of [...times.run, ...times.other]) {
@@ -1174,12 +1350,17 @@ describe('makeFineLayer: the shapes cached below and above Santa (XMAS-108)', ()
   });
 
   it('rebuilds when the lean or the scale changes: the next frames equal a direct draw, not the old cache', () => {
-    for (const [over, site] of [[{ lean: 0.15 }, SITE], [{}, { ...SITE, scale: 4, ratio: 2 }]] as const) {
+    for (const [over, site] of [
+      [{ lean: 0.15 }, SITE],
+      [{}, { ...SITE, scale: 4, ratio: 2 }],
+    ] as const) {
       const { main, layer } = setup();
       for (const t of times.run) layer.draw(frame({ santaTimeMs: t }), SITE);
       for (const t of times.other) {
         layer.draw(frame({ santaTimeMs: t, ...over }), site);
-        expect(flat(shapesOf(main)), `${JSON.stringify(over)} ${site.scale} at ${t}`).toEqual(direct(frame({ santaTimeMs: t, ...over }), site));
+        expect(flat(shapesOf(main)), `${JSON.stringify(over)} ${site.scale} at ${t}`).toEqual(
+          direct(frame({ santaTimeMs: t, ...over }), site),
+        );
       }
     }
   });

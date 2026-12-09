@@ -5,13 +5,13 @@
 // globe, its base and the base's shadow changes.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { masterColours } from '../../art/colours.ts';
+import { steady } from '../../tests/helpers/phase.ts';
+import { at, hexNum } from '../../tests/helpers/scene.ts';
 import { drawings } from '../shared/art.generated.ts';
 import type { PhaseName, PhaseReading } from '../shared/clock.ts';
-import { GLOBE_RADIUS, MIN_HEIGHT, sceneFrame, sceneLayout, type SceneFrame, type SceneInput, type SceneLayout } from './frame.ts';
 import { BASE_FOOT_ROWS, BASE_ROWS, BASE_WIDTH, renderBase } from './base-fine.ts';
+import { GLOBE_RADIUS, MIN_HEIGHT, type SceneFrame, type SceneInput, type SceneLayout, sceneFrame, sceneLayout } from './frame.ts';
 import { BASE_SINK, drawGlobe, NO_FRONT } from './globe.ts';
-import { at, hexNum } from '../../tests/helpers/scene.ts';
-import { steady } from '../../tests/helpers/phase.ts';
 
 // The XMAS-31 picture (sky, ground, disc, stars, no globe) is sceneFrame with
 // drawGlobe switched off; every other test draws the real globe.
@@ -130,7 +130,10 @@ const SPRITE_COLOURS = ((): Set<number> => {
   return out;
 })();
 
-interface Box { x: number; y: number }
+interface Box {
+  x: number;
+  y: number;
+}
 
 function inBox(box: Box, x: number, y: number): boolean {
   return x >= box.x && x < box.x + BASE_WIDTH && y >= box.y && y < box.y + BASE_ROWS;
@@ -139,7 +142,8 @@ function inBox(box: Box, x: number, y: number): boolean {
 /** The glass: pixel centres well inside the circle, off the base. */
 function glassPixels(f: SceneFrame, box: Box): [number, number][] {
   const out: [number, number][] = [];
-  for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) if (inCircle(f.layout, x, y, -2) && !inBox(box, x, y)) out.push([x, y]);
+  for (let y = 0; y < f.height; y++)
+    for (let x = 0; x < f.width; x++) if (inCircle(f.layout, x, y, -2) && !inBox(box, x, y)) out.push([x, y]);
   return out;
 }
 
@@ -147,7 +151,8 @@ function glassPixels(f: SceneFrame, box: Box): [number, number][] {
 function outsideChanges(f: SceneFrame, b: SceneFrame, box: Box): [number, number][] {
   const out: [number, number][] = [];
   for (let y = 0; y < f.height; y++) {
-    for (let x = 0; x < f.width; x++) if (!inCircle(f.layout, x, y, 1) && !inBox(box, x, y) && at(f, x, y) !== at(b, x, y)) out.push([x, y]);
+    for (let x = 0; x < f.width; x++)
+      if (!inCircle(f.layout, x, y, 1) && !inBox(box, x, y) && at(f, x, y) !== at(b, x, y)) out.push([x, y]);
   }
   return out;
 }
@@ -183,42 +188,48 @@ describe('sceneFrame: the globe in the picture', () => {
     for (const [, phase] of READINGS) expectGlobeDrawn({ phase });
   });
 
-  it.each(SIZES)('changes nothing outside the circle (radius 56 + 1) and the base but the cast shadow: ground only, darker, never left of the base, at %s x %s', (width, height) => {
-    for (const [name, phase] of READINGS) {
-      for (const turn of [0, 1.3, 4]) {
-        const f = sceneFrame(input({ width, height, phase, turn }));
-        const b = baseline({ width, height, phase, turn });
-        const box = baseBox(f);
-        for (const [x, y] of outsideChanges(f, b, box)) {
-          const where = `${name} turn ${turn}: pixel ${x},${y} outside the globe and base changed`;
-          if (y < f.layout.groundTop) expect.fail(`${where} above the ground`);
-          if (x < box.x) expect.fail(`${where} left of the base: the cast shadow stays inside the base's footprint`);
-          if (brightness(at(f, x, y)) >= brightness(at(b, x, y))) expect.fail(`${where} and is not darker`);
+  it.each(SIZES)(
+    'changes nothing outside the circle (radius 56 + 1) and the base but the cast shadow: ground only, darker, never left of the base, at %s x %s',
+    (width, height) => {
+      for (const [name, phase] of READINGS) {
+        for (const turn of [0, 1.3, 4]) {
+          const f = sceneFrame(input({ width, height, phase, turn }));
+          const b = baseline({ width, height, phase, turn });
+          const box = baseBox(f);
+          for (const [x, y] of outsideChanges(f, b, box)) {
+            const where = `${name} turn ${turn}: pixel ${x},${y} outside the globe and base changed`;
+            if (y < f.layout.groundTop) expect.fail(`${where} above the ground`);
+            if (x < box.x) expect.fail(`${where} left of the base: the cast shadow stays inside the base's footprint`);
+            if (brightness(at(f, x, y)) >= brightness(at(b, x, y))) expect.fail(`${where} and is not darker`);
+          }
         }
       }
-    }
-  });
+    },
+  );
 
-  it.each(SIZES)('keeps the glass at radius 56 at %s x %s: the rim band just inside the circle is drawn all round the top', (width, height) => {
-    const f = sceneFrame(input({ width, height }));
-    const b = baseline({ width, height });
-    expect(f.layout.globe.radius).toBe(GLOBE_RADIUS);
-    const discClears = discFlushClears(f.layout);
-    let band = 0;
-    let drawn = 0;
-    for (let y = 0; y < f.layout.globe.cy; y++) {
-      for (let x = 0; x < width; x++) {
-        // Where even a disc flush with the left edge overlaps the globe (XMAS-63, the narrowest pictures) the disc hides part of the band.
-        if (!inCircle(f.layout, x, y, -0.5) || inCircle(f.layout, x, y, -1.5) || (!discClears && overDisc(f.layout, x, y))) continue;
-        band++;
-        if (at(f, x, y) !== at(b, x, y)) drawn++;
+  it.each(SIZES)(
+    'keeps the glass at radius 56 at %s x %s: the rim band just inside the circle is drawn all round the top',
+    (width, height) => {
+      const f = sceneFrame(input({ width, height }));
+      const b = baseline({ width, height });
+      expect(f.layout.globe.radius).toBe(GLOBE_RADIUS);
+      const discClears = discFlushClears(f.layout);
+      let band = 0;
+      let drawn = 0;
+      for (let y = 0; y < f.layout.globe.cy; y++) {
+        for (let x = 0; x < width; x++) {
+          // Where even a disc flush with the left edge overlaps the globe (XMAS-63, the narrowest pictures) the disc hides part of the band.
+          if (!inCircle(f.layout, x, y, -0.5) || inCircle(f.layout, x, y, -1.5) || (!discClears && overDisc(f.layout, x, y))) continue;
+          band++;
+          if (at(f, x, y) !== at(b, x, y)) drawn++;
+        }
       }
-    }
-    expect(band).toBeGreaterThan(100);
-    expect(drawn / band, 'share of the rim band that is drawn').toBeGreaterThanOrEqual(0.9);
-  });
+      expect(band).toBeGreaterThan(100);
+      expect(drawn / band, 'share of the rim band that is drawn').toBeGreaterThanOrEqual(0.9);
+    },
+  );
 
-  it('draws no checkerboard dither: no 2 x 2 block of two alternating colours on the glass (the sprites\' own crisp art patterns aside)', () => {
+  it("draws no checkerboard dither: no 2 x 2 block of two alternating colours on the glass (the sprites' own crisp art patterns aside)", () => {
     for (const [name, phase] of READINGS) {
       for (const turn of [0, 0.7, 2.1, 5]) {
         const f = sceneFrame(input({ phase, turn }));
@@ -252,17 +263,20 @@ describe('sceneFrame: the cast shadow', () => {
     }
   });
 
-  it.each(ROOMY)('keeps the shadow still while the globe turns at %s x %s: outside the globe and base, every turn draws the same pixels', (width, height) => {
-    for (const [name, phase] of READINGS) {
-      const first = sceneFrame(input({ width, height, phase, turn: 0 }));
-      const box = baseBox(first);
-      expect(outsideChanges(first, baseline({ width, height, phase }), box).length, `${name}: a shadow is drawn`).toBeGreaterThan(0);
-      for (const turn of [0.01, 1.3, Math.PI, 4, -2]) {
-        const [moved] = outsideChanges(sceneFrame(input({ width, height, phase, turn })), first, box);
-        expect(moved, `${name} turn ${turn}: a pixel outside the globe changed with the turn`).toBeUndefined();
+  it.each(ROOMY)(
+    'keeps the shadow still while the globe turns at %s x %s: outside the globe and base, every turn draws the same pixels',
+    (width, height) => {
+      for (const [name, phase] of READINGS) {
+        const first = sceneFrame(input({ width, height, phase, turn: 0 }));
+        const box = baseBox(first);
+        expect(outsideChanges(first, baseline({ width, height, phase }), box).length, `${name}: a shadow is drawn`).toBeGreaterThan(0);
+        for (const turn of [0.01, 1.3, Math.PI, 4, -2]) {
+          const [moved] = outsideChanges(sceneFrame(input({ width, height, phase, turn })), first, box);
+          expect(moved, `${name} turn ${turn}: a pixel outside the globe changed with the turn`).toBeUndefined();
+        }
       }
-    }
-  });
+    },
+  );
 
   it('draws the shadow in smooth tones: no 2 x 2 checkerboard on the ground beside the base', () => {
     for (const [name, phase] of READINGS) {
@@ -279,21 +293,24 @@ describe('sceneFrame: the cast shadow', () => {
 });
 
 describe('sceneFrame: the shortest picture', () => {
-  it.each([240, 2 * GLOBE_RADIUS])('at %s x MIN_HEIGHT rests the base 12 rows above the bottom, over the foot of the glass, and keeps a valid picture', (width) => {
-    const height = MIN_HEIGHT;
-    for (const [name, phase] of READINGS) {
-      const f = sceneFrame(input({ width, height, phase }));
-      expect(f.picture.length).toBe(width * height);
-      for (const c of f.picture) expect(c).toBeLessThanOrEqual(0xffffff);
-      const box = baseBox(f);
-      const { cx, cy, radius } = f.layout.globe;
-      expect(box.y + BASE_ROWS, `${name}: the margin under the base`).toBe(height - 12);
-      // The globe's foot is hidden in the base: its lowest rows sit inside the base's box.
-      expect(cy + radius, `${name}: globe bottom`).toBeGreaterThan(box.y);
-      expect(cy + radius).toBeLessThanOrEqual(box.y + BASE_ROWS);
-      expect(at(f, cx, box.y - 1), `${name}: glass just above the base`).not.toBe(at(baseline({ width, height, phase }), cx, box.y - 1));
-    }
-  });
+  it.each([240, 2 * GLOBE_RADIUS])(
+    'at %s x MIN_HEIGHT rests the base 12 rows above the bottom, over the foot of the glass, and keeps a valid picture',
+    (width) => {
+      const height = MIN_HEIGHT;
+      for (const [name, phase] of READINGS) {
+        const f = sceneFrame(input({ width, height, phase }));
+        expect(f.picture.length).toBe(width * height);
+        for (const c of f.picture) expect(c).toBeLessThanOrEqual(0xffffff);
+        const box = baseBox(f);
+        const { cx, cy, radius } = f.layout.globe;
+        expect(box.y + BASE_ROWS, `${name}: the margin under the base`).toBe(height - 12);
+        // The globe's foot is hidden in the base: its lowest rows sit inside the base's box.
+        expect(cy + radius, `${name}: globe bottom`).toBeGreaterThan(box.y);
+        expect(cy + radius).toBeLessThanOrEqual(box.y + BASE_ROWS);
+        expect(at(f, cx, box.y - 1), `${name}: glass just above the base`).not.toBe(at(baseline({ width, height, phase }), cx, box.y - 1));
+      }
+    },
+  );
 
   it('keeps the whole base and its shadow inside the picture at every height from MIN_HEIGHT up', () => {
     for (let height = MIN_HEIGHT; height <= MIN_HEIGHT + 60; height += 3) {
@@ -379,51 +396,61 @@ describe('sceneFrame: the base', () => {
   });
 });
 
-describe('sceneFrame: the base\'s cast shadow', () => {
-  const TALL: [number, number][] = [[W, 300], [320, 260]];
+describe("sceneFrame: the base's cast shadow", () => {
+  const TALL: [number, number][] = [
+    [W, 300],
+    [320, 260],
+  ];
 
-  it.each(TALL)('keeps the shade inside the base\'s footprint at %s x %s: nothing changes %i rows under the base down or beside the base, some ground under it, and each column\'s shade starts no higher than the drum\'s foot in that column, the shade\'s top being the row under the highest of them', (width, height) => {
-    const f = sceneFrame(input({ width, height }));
-    const b = baseline({ width, height });
-    const box = baseBox(f);
-    for (let y = box.y + BASE_ROWS + SHADOW_ROWS; y < height; y++) {
-      for (let x = 0; x < width; x++) if (at(f, x, y) !== at(b, x, y)) expect.fail(`pixel ${x},${y} is more than ${SHADOW_ROWS} rows under the base and changed`);
-    }
-    let beside = 0;
-    let under = 0;
-    for (let y = f.layout.groundTop; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        if (inBox(box, x, y) || at(f, x, y) === at(b, x, y)) continue;
-        if (x < box.x || x >= box.x + BASE_WIDTH) beside++;
-        else under++;
+  it.each(TALL)(
+    "keeps the shade inside the base's footprint at %s x %s: nothing changes %i rows under the base down or beside the base, some ground under it, and each column's shade starts no higher than the drum's foot in that column, the shade's top being the row under the highest of them",
+    (width, height) => {
+      const f = sceneFrame(input({ width, height }));
+      const b = baseline({ width, height });
+      const box = baseBox(f);
+      for (let y = box.y + BASE_ROWS + SHADOW_ROWS; y < height; y++) {
+        for (let x = 0; x < width; x++)
+          if (at(f, x, y) !== at(b, x, y)) expect.fail(`pixel ${x},${y} is more than ${SHADOW_ROWS} rows under the base and changed`);
       }
-    }
-    expect(beside, 'shadow pixels beside the base').toBe(0);
-    expect(under, 'shadow pixels under the base').toBeGreaterThan(0);
-    const want = drawnBase(0);
-    let top = Number.POSITIVE_INFINITY;
-    for (let col = 0; col < BASE_WIDTH; col++) {
-      let first = Number.POSITIVE_INFINITY;
-      for (let y = Math.max(f.layout.groundTop, box.y); y < box.y + BASE_ROWS + SHADOW_ROWS && first === Number.POSITIVE_INFINITY; y++) {
-        if ((want[(y - box.y) * BASE_WIDTH + col] ?? NO_FRONT) === NO_FRONT && at(f, box.x + col, y) !== at(b, box.x + col, y)) first = y;
+      let beside = 0;
+      let under = 0;
+      for (let y = f.layout.groundTop; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (inBox(box, x, y) || at(f, x, y) === at(b, x, y)) continue;
+          if (x < box.x || x >= box.x + BASE_WIDTH) beside++;
+          else under++;
+        }
       }
-      expect(first, `column ${col}: first shaded row`).toBeGreaterThanOrEqual(box.y + (BASE_FOOT_ROWS[col] ?? 0));
-      top = Math.min(top, first);
-    }
-    expect(top, 'the shade starts under the highest foot of the drum').toBe(box.y + Math.min(...BASE_FOOT_ROWS));
-  });
+      expect(beside, 'shadow pixels beside the base').toBe(0);
+      expect(under, 'shadow pixels under the base').toBeGreaterThan(0);
+      const want = drawnBase(0);
+      let top = Number.POSITIVE_INFINITY;
+      for (let col = 0; col < BASE_WIDTH; col++) {
+        let first = Number.POSITIVE_INFINITY;
+        for (let y = Math.max(f.layout.groundTop, box.y); y < box.y + BASE_ROWS + SHADOW_ROWS && first === Number.POSITIVE_INFINITY; y++) {
+          if ((want[(y - box.y) * BASE_WIDTH + col] ?? NO_FRONT) === NO_FRONT && at(f, box.x + col, y) !== at(b, box.x + col, y)) first = y;
+        }
+        expect(first, `column ${col}: first shaded row`).toBeGreaterThanOrEqual(box.y + (BASE_FOOT_ROWS[col] ?? 0));
+        top = Math.min(top, first);
+      }
+      expect(top, 'the shade starts under the highest foot of the drum').toBe(box.y + Math.min(...BASE_FOOT_ROWS));
+    },
+  );
 
-  it.each(TALL)('clamps the shade to the base\'s sides at every turn: no darkened ground pixel lies past them, at %s x %s', (width, height) => {
-    for (const turn of [0, 1.3, -2]) {
-      for (const [name, phase] of READINGS) {
-        const f = sceneFrame(input({ width, height, phase, turn }));
-        const b = baseline({ width, height, phase });
-        const box = baseBox(f);
-        const past = darkened(f, b, box).filter(([x]) => x < box.x || x >= box.x + BASE_WIDTH);
-        expect(past, `${name} turn ${turn}: shade past the base's sides`).toEqual([]);
+  it.each(TALL)(
+    "clamps the shade to the base's sides at every turn: no darkened ground pixel lies past them, at %s x %s",
+    (width, height) => {
+      for (const turn of [0, 1.3, -2]) {
+        for (const [name, phase] of READINGS) {
+          const f = sceneFrame(input({ width, height, phase, turn }));
+          const b = baseline({ width, height, phase });
+          const box = baseBox(f);
+          const past = darkened(f, b, box).filter(([x]) => x < box.x || x >= box.x + BASE_WIDTH);
+          expect(past, `${name} turn ${turn}: shade past the base's sides`).toEqual([]);
+        }
       }
-    }
-  });
+    },
+  );
 });
 
 describe('sceneFrame: the lettering on the base', () => {
@@ -543,7 +570,9 @@ describe('sceneFrame: turning the globe', () => {
           if (a === b) continue;
           moved++;
           if ((a === g && solid.has(b)) || (b === g && solid.has(a))) {
-            expect.fail(`${name} turn ${((k - 1) * 0.01).toFixed(2)} -> ${(k * 0.01).toFixed(2)}: glass pixel ${x},${y} jumped a whole step`);
+            expect.fail(
+              `${name} turn ${((k - 1) * 0.01).toFixed(2)} -> ${(k * 0.01).toFixed(2)}: glass pixel ${x},${y} jumped a whole step`,
+            );
           }
         }
         expect(moved, `${name} turn ${(k * 0.01).toFixed(2)}: reflection pixels that moved`).toBeGreaterThan(0);
@@ -553,11 +582,14 @@ describe('sceneFrame: turning the globe', () => {
     }
   });
 
-  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])('throws a RangeError for a turn of %s and leaves the target alone', (turn) => {
-    const target = new Uint32Array(W * H).fill(0xffffffff);
-    expect(() => sceneFrame(input({ turn }), target)).toThrow(RangeError);
-    expect(target.every((c) => c === 0xffffffff)).toBe(true);
-  });
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    'throws a RangeError for a turn of %s and leaves the target alone',
+    (turn) => {
+      const target = new Uint32Array(W * H).fill(0xffffffff);
+      expect(() => sceneFrame(input({ turn }), target)).toThrow(RangeError);
+      expect(target.every((c) => c === 0xffffffff)).toBe(true);
+    },
+  );
 });
 
 describe('drawGlobe', () => {

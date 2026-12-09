@@ -34,8 +34,9 @@ Files that hold text people read; a PR that changes one goes to the owner (text 
 ## Commands
 
 - `pnpm check` — full gate. It runs, in order, chained with `&&`:
-  `pnpm run typecheck`, `pnpm run test:unit`, `pnpm run build`,
+  `pnpm run lint`, `pnpm run typecheck`, `pnpm run test:unit`, `pnpm run build`,
   `pnpm run build:wallpaper`, `pnpm run check:caps`, `pnpm run test:e2e`.
+- `pnpm run lint` — `biome check .`; Biome formats and lints `.ts` and `.json` (config in `biome.json`, generated files and `wallpaper/` excluded). `pnpm run format` applies its fixes.
 - `pnpm run typecheck` — `tsc --noEmit`.
 - `pnpm run test:unit` — `vitest run`.
 - `pnpm run build` — `pnpm run build:art` then `vite build`.

@@ -36,9 +36,7 @@ export function packSheet(spec: SheetSpec, png: Uint8Array, palette: readonly st
   const image = decodePng(png);
   const first = spec.drawings.length > 0 ? ` (first drawing ${spec.drawings[0].name})` : '';
   if (image.width !== spec.width || image.height !== spec.height) {
-    throw new ArtBuildError(
-      `${spec.file}: expected a ${spec.width}x${spec.height} sheet, got ${image.width}x${image.height}${first}`,
-    );
+    throw new ArtBuildError(`${spec.file}: expected a ${spec.width}x${spec.height} sheet, got ${image.width}x${image.height}${first}`);
   }
 
   const numbers = new Map<string, number>();
@@ -46,12 +44,7 @@ export function packSheet(spec: SheetSpec, png: Uint8Array, palette: readonly st
 
   const packed: Record<string, PackedDrawing> = {};
   for (const drawing of spec.drawings) {
-    if (
-      drawing.x < 0 ||
-      drawing.y < 0 ||
-      drawing.x + drawing.width > image.width ||
-      drawing.y + drawing.height > image.height
-    ) {
+    if (drawing.x < 0 || drawing.y < 0 || drawing.x + drawing.width > image.width || drawing.y + drawing.height > image.height) {
       throw new ArtBuildError(
         `${spec.file}: drawing ${drawing.name} at ${drawing.x},${drawing.y} (${drawing.width}x${drawing.height}) does not fit the ${image.width}x${image.height} sheet`,
       );
@@ -67,9 +60,7 @@ export function packSheet(spec: SheetSpec, png: Uint8Array, palette: readonly st
         const hex = hexAt(image.rgba, at);
         const number = numbers.get(hex);
         if (alpha !== 255 || number === undefined) {
-          throw new ArtBuildError(
-            `${spec.file}: pixel at ${sheetX},${sheetY} is ${hex} with alpha ${alpha}, not a master-list colour`,
-          );
+          throw new ArtBuildError(`${spec.file}: pixel at ${sheetX},${sheetY} is ${hex} with alpha ${alpha}, not a master-list colour`);
         }
         pixels[y * drawing.width + x] = number;
       }

@@ -7,19 +7,19 @@
 import { colours, masterColours, phaseColours, phaseOverrides } from '../../art/colours.ts';
 import { mixHex, skyAndInk } from '../countdown/colours.ts';
 import { countdownFrame } from '../countdown/render.ts';
-import { drawings } from '../shared/art.generated.ts';
-import { SKY_ABOVE } from '../shared/sky.ts';
 import { countdownDrop } from '../page/pixel.ts';
-import { pictureWithOpenBackdrop } from './backdrop-lean.ts';
-import { type Backdrop, backdropFor, covered, paintBackdrop, random } from './backdrop.ts';
-import type { BunnySpot } from './scenery.ts';
-import { drawOutsideSnow, type OutsideSnow } from './outside-snow.ts';
+import { drawings } from '../shared/art.generated.ts';
 import type { PhaseName, PhaseReading } from '../shared/clock.ts';
+import { SKY_ABOVE } from '../shared/sky.ts';
+import { type Backdrop, backdropFor, covered, paintBackdrop, random } from './backdrop.ts';
+import { pictureWithOpenBackdrop } from './backdrop-lean.ts';
 import { BASE_WIDTH } from './base-fine.ts';
 import { BASE_SINK, drawGlobe, type SnowFlakes } from './globe.ts';
-import type { ShapeParts } from './shapes-draw.ts';
 import { paintHint } from './hint.ts';
 import { MAX_LEAN } from './lean.ts';
+import { drawOutsideSnow, type OutsideSnow } from './outside-snow.ts';
+import type { BunnySpot } from './scenery.ts';
+import type { ShapeParts } from './shapes-draw.ts';
 import type { GlobeSnow } from './snow.ts';
 
 /** The globe's radius in art pixels. */
@@ -48,9 +48,21 @@ const COUNTDOWN_HEIGHT =
     countdownFrame({ christmasDay: true, days: 0, hours: 0, minutes: 0, seconds: 0 }, true).height,
   ) + SKY_ABOVE;
 
-export interface Rect { x: number; y: number; width: number; height: number }
-export interface Circle { cx: number; cy: number; radius: number }
-export interface Star { x: number; y: number }
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+export interface Circle {
+  cx: number;
+  cy: number;
+  radius: number;
+}
+export interface Star {
+  x: number;
+  y: number;
+}
 
 /** Where everything sits for one picture size and seed; the same in every phase. */
 export interface SceneLayout {
@@ -129,10 +141,33 @@ const SKY_BANDS = 5;
  * thing in the picture instead of the sky.
  */
 const SKY_RAMP: Record<PhaseName, readonly (readonly [number, string])[]> = {
-  dawn: [[0, '#372b70'], [0.28, '#454389'], [0.5, '#6a5aa0'], [0.7, '#a874a8'], [0.86, '#e49aa6'], [1, '#ffd6a0']],
-  'frosty-morning': [[0, '#d6e6f8'], [0.45, '#b0d6f4'], [1, '#97c6ee']],
-  sunset: [[0, '#2a1a4a'], [0.3, '#5a2a6a'], [0.56, '#a03f78'], [0.8, '#e0637a'], [1, '#ffa07a']],
-  'purple-night': [[0, '#1a1433'], [0.25, '#221a47'], [0.5, '#2b225c'], [0.75, '#372b70'], [1, '#463682']],
+  dawn: [
+    [0, '#372b70'],
+    [0.28, '#454389'],
+    [0.5, '#6a5aa0'],
+    [0.7, '#a874a8'],
+    [0.86, '#e49aa6'],
+    [1, '#ffd6a0'],
+  ],
+  'frosty-morning': [
+    [0, '#d6e6f8'],
+    [0.45, '#b0d6f4'],
+    [1, '#97c6ee'],
+  ],
+  sunset: [
+    [0, '#2a1a4a'],
+    [0.3, '#5a2a6a'],
+    [0.56, '#a03f78'],
+    [0.8, '#e0637a'],
+    [1, '#ffa07a'],
+  ],
+  'purple-night': [
+    [0, '#1a1433'],
+    [0.25, '#221a47'],
+    [0.5, '#2b225c'],
+    [0.75, '#372b70'],
+    [1, '#463682'],
+  ],
 };
 /**
  * Dawn's blends pass their middle through these ramps instead of the straight
@@ -142,8 +177,18 @@ const SKY_RAMP: Record<PhaseName, readonly (readonly [number, string])[]> = {
  * the sky still meets the countdown's own blend there.
  */
 const BLEND_VIA: Partial<Record<`${PhaseName}>${PhaseName}`, readonly (readonly [number, string])[]>> = {
-  'purple-night>dawn': [[0, '#221b48'], [0.5, '#4a3784'], [0.8, '#8a5c9c'], [1, '#c98aa0']],
-  'dawn>frosty-morning': [[0, '#8c94c8'], [0.5, '#a4a8dc'], [0.8, '#d2bce4'], [1, '#f6cad6']],
+  'purple-night>dawn': [
+    [0, '#221b48'],
+    [0.5, '#4a3784'],
+    [0.8, '#8a5c9c'],
+    [1, '#c98aa0'],
+  ],
+  'dawn>frosty-morning': [
+    [0, '#8c94c8'],
+    [0.5, '#a4a8dc'],
+    [0.8, '#d2bce4'],
+    [1, '#f6cad6'],
+  ],
 };
 /** Depth under the strip over which a blend's via pull fades in. */
 const VIA_FADE = 0.25;
@@ -172,7 +217,12 @@ const STAR_STRENGTH: Record<PhaseName, number> = {
 };
 /** The colours the outside snow's flakes blend toward in the sky and on the ground (XMAS-57): violet at night, pale and warm-white by day, so no flake reads as a purple star on a bright sky. */
 const FLAKE_SKY: Record<PhaseName, string> = { dawn: '#d9c8ee', 'frosty-morning': '#ffffff', sunset: '#f6cfdc', 'purple-night': '#8f8ad0' };
-const FLAKE_GROUND: Record<PhaseName, string> = { dawn: '#ffffff', 'frosty-morning': '#ffffff', sunset: '#ffffff', 'purple-night': '#b9c3ee' };
+const FLAKE_GROUND: Record<PhaseName, string> = {
+  dawn: '#ffffff',
+  'frosty-morning': '#ffffff',
+  sunset: '#ffffff',
+  'purple-night': '#b9c3ee',
+};
 /** The colour the sheet's disc warms towards: a moon at night, a sun by day. */
 const SUN_COLOUR = '#fff3b0';
 const SUN_SHARE: Record<PhaseName, number> = {
@@ -319,7 +369,9 @@ function along(stops: readonly (readonly [number, string])[], t: number): string
     const p1 = channelOf(c1, c);
     const h = u * u * (3 - 2 * u);
     const value = p0 + (p1 - p0) * h + slope(i - 1, c) * (u - 2 * u * u + u ** 3) + slope(i, c) * (u ** 3 - u * u);
-    return Math.min(255, Math.max(0, Math.round(value))).toString(16).padStart(2, '0');
+    return Math.min(255, Math.max(0, Math.round(value)))
+      .toString(16)
+      .padStart(2, '0');
   });
   return `#${out.join('')}`;
 }
@@ -330,7 +382,13 @@ function dawnBandOf(row: number, groundTop: number): number {
 }
 
 /** One run of sky rows that every phase paints one colour: its rows, its depth down the ramp (0 at the strip, 1 at the horizon), Dawn's band and Purple night's colour. */
-interface SkyRun { start: number; end: number; depth: number; dawnBand: number; night: string }
+interface SkyRun {
+  start: number;
+  end: number;
+  depth: number;
+  dawnBand: number;
+  night: string;
+}
 
 /**
  * The sky's drawing under the countdown strip (top), down to groundTop.
@@ -441,7 +499,14 @@ const DIM_SHARE = 0.55;
  * Each lit star's one art pixel: the colour of the sky row it sits on (sky holds one colour per row), mixed
  * towards the phase's star colour. Stars never light over clouds, hills or pines.
  */
-function paintStars(picture: Uint32Array, layout: SceneLayout, input: SceneInput, share: number, sky: readonly string[], backdrop: Backdrop | undefined): void {
+function paintStars(
+  picture: Uint32Array,
+  layout: SceneLayout,
+  input: SceneInput,
+  share: number,
+  sky: readonly string[],
+  backdrop: Backdrop | undefined,
+): void {
   const strength = (1 - share) * STAR_STRENGTH[input.phase.from] + share * STAR_STRENGTH[input.phase.to];
   if (strength === 0) return;
   const target = mixHex(override(input.phase.from, STAR_COLOUR), override(input.phase.to, STAR_COLOUR), share);
@@ -493,7 +558,8 @@ function paint(picture: Uint32Array, layout: SceneLayout, input: SceneInput): vo
   const backdrop = input.backdrop === false ? undefined : backdropFor(layout, input.bunny);
   if (backdrop !== undefined) paintBackdrop(picture, backdrop, from, to, share);
   // The outside snow falls behind the globe, so the glass and objects cover it.
-  if (input.outsideSnow !== undefined) drawOutsideSnow(picture, width, layout, input.outsideSnow, input.time, {
+  if (input.outsideSnow !== undefined)
+    drawOutsideSnow(picture, width, layout, input.outsideSnow, input.time, {
       sky: colourNumber(mixHex(FLAKE_SKY[from], FLAKE_SKY[to], share)),
       ground: colourNumber(mixHex(FLAKE_GROUND[from], FLAKE_GROUND[to], share)),
     });
@@ -507,7 +573,20 @@ function paint(picture: Uint32Array, layout: SceneLayout, input: SceneInput): vo
   if (((input.lean ?? 0) !== 0 || glassApart) && backdrop !== undefined) {
     leanUnder = pictureWithOpenBackdrop(picture, layout, from, to, share);
   }
-  drawGlobe(picture, width, layout, input.phase, input.turn ?? 0, input.time, input.snow, input.lean ?? 0, parts, parts === 'all' ? input.snowSteps : undefined, leanUnder, glassApart);
+  drawGlobe(
+    picture,
+    width,
+    layout,
+    input.phase,
+    input.turn ?? 0,
+    input.time,
+    input.snow,
+    input.lean ?? 0,
+    parts,
+    parts === 'all' ? input.snowSteps : undefined,
+    leanUnder,
+    glassApart,
+  );
   paintDisc(picture, layout, input.phase, share);
   paintHint(picture, layout, BASE_BELOW, input.shakeLive ?? false);
 }

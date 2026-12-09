@@ -7,7 +7,7 @@
 // Usage: node tools/turn-sequence.ts <dir>
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fineFrame, type FineRgba } from './fine-frames.ts';
+import { type FineRgba, fineFrame } from './fine-frames.ts';
 import { referenceFrames } from './frames.ts';
 import { encodePng } from './png.ts';
 

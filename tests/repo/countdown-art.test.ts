@@ -69,5 +69,4 @@ describe('a build with countdownPlugin carries no scene art', () => {
   it('still carries the pixels of every font glyph', () => {
     for (const [ch, b64] of fontBase64()) expect(script, `glyph ${ch}`).toContain(b64);
   });
-
 });

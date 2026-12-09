@@ -7,10 +7,33 @@ import { createFrameTrace, type FineTrace, type FrameTrace, type TraceSecond } f
 
 function fine(over: Partial<FineTrace> = {}): FineTrace {
   return {
-    glassMs: 1, behindMs: 2, shapesMs: 3, frontMs: 4, baseMs: 5, shapesCalls: 10, behindFlakes: 4, frontFlakes: 3,
-    shapesRedrawn: true, glassPainted: true, baseBuilt: false, santaMs: 0, santaPaints: 0, santaSame: 0, shapesClipMs: 0, shapesDrawMs: 0, shapesSameInputs: 0,
-    totalMs: 0, inputsMs: 0, shadowsMs: 0, facesMs: 0, shapesRestMs: 0,
-    width: 800, height: 600, baseWidth: 400, baseHeight: 50, ...over,
+    glassMs: 1,
+    behindMs: 2,
+    shapesMs: 3,
+    frontMs: 4,
+    baseMs: 5,
+    shapesCalls: 10,
+    behindFlakes: 4,
+    frontFlakes: 3,
+    shapesRedrawn: true,
+    glassPainted: true,
+    baseBuilt: false,
+    santaMs: 0,
+    santaPaints: 0,
+    santaSame: 0,
+    shapesClipMs: 0,
+    shapesDrawMs: 0,
+    shapesSameInputs: 0,
+    totalMs: 0,
+    inputsMs: 0,
+    shadowsMs: 0,
+    facesMs: 0,
+    shapesRestMs: 0,
+    width: 800,
+    height: 600,
+    baseWidth: 400,
+    baseHeight: 50,
+    ...over,
   };
 }
 
@@ -28,21 +51,49 @@ describe('createFrameTrace', () => {
   it('splits a second: per-layer ms sum and max, draw calls, flakes, canvas sizes, steps per frame and frame gaps', () => {
     const trace = createFrameTrace(() => 0);
     trace.frame(fine(), 6, 1000);
-    trace.step(); trace.step(); trace.step(); // a catch-up burst
-    trace.frame(fine({ glassMs: 5, shapesMs: 1, shapesCalls: 0, behindFlakes: 1, frontFlakes: 0, shapesRedrawn: false, glassPainted: false, baseBuilt: true, width: 900, height: 700 }), 4, 1050);
+    trace.step();
+    trace.step();
+    trace.step(); // a catch-up burst
+    trace.frame(
+      fine({
+        glassMs: 5,
+        shapesMs: 1,
+        shapesCalls: 0,
+        behindFlakes: 1,
+        frontFlakes: 0,
+        shapesRedrawn: false,
+        glassPainted: false,
+        baseBuilt: true,
+        width: 900,
+        height: 700,
+      }),
+      4,
+      1050,
+    );
     trace.step();
     trace.frame(fine({ baseMs: 0.5 }), 8, 1066);
     const s = trace.take();
     expect(s).toMatchObject({
-      frames: 3, steps: 4, maxStepsPerFrame: 3, maxGapMs: 50,
+      frames: 3,
+      steps: 4,
+      maxStepsPerFrame: 3,
+      maxGapMs: 50,
       workMs: { sum: 18, max: 8 },
       glassMs: { sum: 7, max: 5 },
       behindMs: { sum: 6, max: 2 },
       shapesMs: { sum: 7, max: 3 },
       frontMs: { sum: 12, max: 4 },
       baseMs: { sum: 10.5, max: 5 },
-      shapesRedraws: 2, shapesCalls: 20, behindFlakes: 9, frontFlakes: 6, glassPaints: 2, baseBuilds: 1,
-      width: 800, height: 600, baseWidth: 400, baseHeight: 50,
+      shapesRedraws: 2,
+      shapesCalls: 20,
+      behindFlakes: 9,
+      frontFlakes: 6,
+      glassPaints: 2,
+      baseBuilds: 1,
+      width: 800,
+      height: 600,
+      baseWidth: 400,
+      baseHeight: 50,
     });
   });
 
@@ -50,14 +101,28 @@ describe('createFrameTrace', () => {
     const trace = createFrameTrace(() => 0);
     trace.frame(fine(), 1, 1000);
     expect(trace.take()?.maxGapMs).toBe(0);
-    trace.step(); trace.step();
+    trace.step();
+    trace.step();
     trace.frame(null, 2, 1017);
     const s = trace.take();
-    expect(s).toMatchObject({ frames: 1, steps: 2, maxStepsPerFrame: 2, maxGapMs: 17, shapesRedraws: 0, shapesCalls: 0, behindFlakes: 0, frontFlakes: 0, width: 0, height: 0, baseWidth: 0, baseHeight: 0 });
+    expect(s).toMatchObject({
+      frames: 1,
+      steps: 2,
+      maxStepsPerFrame: 2,
+      maxGapMs: 17,
+      shapesRedraws: 0,
+      shapesCalls: 0,
+      behindFlakes: 0,
+      frontFlakes: 0,
+      width: 0,
+      height: 0,
+      baseWidth: 0,
+      baseHeight: 0,
+    });
     expect(s?.glassMs).toEqual({ sum: 0, max: 0 });
   });
 
-  it('sums Santa\'s paints and repeats over a second, and spreads his ms (XMAS-107)', () => {
+  it("sums Santa's paints and repeats over a second, and spreads his ms (XMAS-107)", () => {
     const trace = createFrameTrace(() => 0);
     trace.frame(fine({ santaMs: 0.5, santaPaints: 1, santaSame: 0 }), 1, 1000);
     trace.frame(fine({ santaMs: 1.5, santaPaints: 1, santaSame: 1 }), 1, 1016);

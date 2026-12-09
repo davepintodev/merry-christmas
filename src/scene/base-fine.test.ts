@@ -7,7 +7,7 @@
 // two golds in the letter rows, decoded back into font columns.
 import { describe, expect, it } from 'vitest';
 import { masterColours } from '../../art/colours.ts';
-import { glyph, glyphWidth, GLYPH_HEIGHT } from '../shared/font.ts';
+import { GLYPH_HEIGHT, glyph, glyphWidth } from '../shared/font.ts';
 import { BASE_ROWS, BASE_WIDTH, renderBase } from './base-fine.ts';
 import { NO_FRONT } from './globe.ts';
 
@@ -24,7 +24,20 @@ const ENGRAVING = hex('#3a0d2e');
 const MASTER = new Set(masterColours.map(hex));
 
 /** The base's own colours: the gold lip, the red drum, the gems. */
-const BASE_COLOURS = ['#c4923a', '#ffe08a', '#fff3b0', '#3a0d2e', '#5a1f3a', '#7d2a2e', '#a83c3c', '#c24c47', '#c8102e', '#ff8c7a', '#1f6f5c', '#2c8f6f'].map(hex);
+const BASE_COLOURS = [
+  '#c4923a',
+  '#ffe08a',
+  '#fff3b0',
+  '#3a0d2e',
+  '#5a1f3a',
+  '#7d2a2e',
+  '#a83c3c',
+  '#c24c47',
+  '#c8102e',
+  '#ff8c7a',
+  '#1f6f5c',
+  '#2c8f6f',
+].map(hex);
 
 /** The base at turn `turn`, k pixels to an art pixel, in a picture of its own size: NO_FRONT where nothing is drawn. */
 function draw(turn: number, k = 1): Uint32Array {
@@ -123,12 +136,14 @@ describe('renderBase: what it draws', () => {
     for (const k of [1, 5]) {
       for (const turn of [0, START_TURN, 1.9, 3.3, 5.5]) {
         const p = draw(turn, k);
-        for (let i = 0; i < p.length; i++) if (p[i] !== NO_FRONT && !MASTER.has(p[i] ?? -1)) expect.fail(`k ${k} turn ${turn}: pixel ${i} is ${(p[i] ?? 0).toString(16)}, not a master colour`);
+        for (let i = 0; i < p.length; i++)
+          if (p[i] !== NO_FRONT && !MASTER.has(p[i] ?? -1))
+            expect.fail(`k ${k} turn ${turn}: pixel ${i} is ${(p[i] ?? 0).toString(16)}, not a master colour`);
       }
     }
   });
 
-  it('draws with the base\'s own twelve colours and no others, and the engraving dark is among them', () => {
+  it("draws with the base's own twelve colours and no others, and the engraving dark is among them", () => {
     const used = new Set<number>();
     for (const turn of [0, 0.7, 1.9, 3.3, 4.4, 5.5]) for (const c of draw(turn)) if (c !== NO_FRONT) used.add(c);
     for (const c of used) expect(BASE_COLOURS, `colour ${c.toString(16)}`).toContain(c);
@@ -177,7 +192,7 @@ describe('renderBase: what it draws', () => {
     for (const turn of [0.3, 1.7, 3.1, 5]) expect(shape(turn), `turn ${turn}`).toEqual(first);
   });
 
-  it('writes only inside the base\'s box at its offset and leaves every other pixel as it was', () => {
+  it("writes only inside the base's box at its offset and leaves every other pixel as it was", () => {
     const side = 400;
     const rows = 120;
     const left = 37;
@@ -221,7 +236,8 @@ describe('renderBase: what it draws', () => {
     const p = draw(1.1, k);
     for (let row = 0; row < BASE_ROWS; row++) {
       for (let dy = 1; dy < k; dy++) {
-        for (let x = 0; x < BASE_WIDTH * k; x++) if (at(p, k, x, row * k + dy) !== at(p, k, x, row * k)) expect.fail(`art row ${row}: device row ${dy} differs at column ${x}`);
+        for (let x = 0; x < BASE_WIDTH * k; x++)
+          if (at(p, k, x, row * k + dy) !== at(p, k, x, row * k)) expect.fail(`art row ${row}: device row ${dy} differs at column ${x}`);
       }
     }
   });
@@ -264,15 +280,17 @@ describe('renderBase: the lettering', () => {
         }
       }
     }
-    for (const char of new Set([...TEXT].filter((c) => c !== ' ' && glyph(c) !== undefined))) expect(seen.has(char), `letter ${char}`).toBe(true);
+    for (const char of new Set([...TEXT].filter((c) => c !== ' ' && glyph(c) !== undefined)))
+      expect(seen.has(char), `letter ${char}`).toBe(true);
   });
 
-  it('keeps the lettering on its rows: no gold or dark gold in the letter band outside rows 7 to 14, and none outside the drum\'s sides', () => {
+  it("keeps the lettering on its rows: no gold or dark gold in the letter band outside rows 7 to 14, and none outside the drum's sides", () => {
     for (const turn of [0, START_TURN, 2.9, 4.8]) {
       const p = draw(turn);
       for (let y = 5; y <= 16; y++) {
         for (let x = 0; x < BASE_WIDTH; x++) {
-          if (isInk(at(p, 1, x, y)) && (y < LETTER_FIRST || y > LETTER_LAST)) expect.fail(`turn ${turn}: ink at ${x},${y} outside the letter rows`);
+          if (isInk(at(p, 1, x, y)) && (y < LETTER_FIRST || y > LETTER_LAST))
+            expect.fail(`turn ${turn}: ink at ${x},${y} outside the letter rows`);
         }
       }
     }
@@ -336,19 +354,23 @@ describe('renderBase: the lettering', () => {
     }
   });
 
-  it('narrows a letter monotonically as it travels from the middle to the edge, at every one of the first letter\'s turns', () => {
+  it("narrows a letter monotonically as it travels from the middle to the edge, at every one of the first letter's turns", () => {
     const k = 8;
     // Follow the letter standing at the middle at turn t0 as the turn grows (the text moves left) and falls (it moves right): its width never grows on the way out.
     for (const t0 of [0.2, 1.4, 2.6, 3.8, 5.0]) {
       for (const sign of [1, -1]) {
-        const middle = runs(draw(t0, k), k).find((r) => r.first <= (BASE_WIDTH * k) / 2 && r.last >= (BASE_WIDTH * k) / 2 - 12) ?? runs(draw(t0, k), k).find((r) => across(r.first, k) < 0.15);
+        const middle =
+          runs(draw(t0, k), k).find((r) => r.first <= (BASE_WIDTH * k) / 2 && r.last >= (BASE_WIDTH * k) / 2 - 12) ??
+          runs(draw(t0, k), k).find((r) => across(r.first, k) < 0.15);
         if (middle === undefined) continue;
         let width = middle.last - middle.first + 1;
         let at0 = middle;
         let steps = 0;
         for (let i = 1; i <= 300 && across(at0.first, k) < 0.97 && across(at0.last, k) < 0.97; i++) {
           const now = runs(draw(t0 + sign * i * 0.004, k), k);
-          const next = now.find((r) => r.first <= at0.last + 6 && r.last >= at0.first - 6 && Math.abs((r.first + r.last) / 2 - (at0.first + at0.last) / 2) < 12);
+          const next = now.find(
+            (r) => r.first <= at0.last + 6 && r.last >= at0.first - 6 && Math.abs((r.first + r.last) / 2 - (at0.first + at0.last) / 2) < 12,
+          );
           if (next === undefined) break;
           const w = next.last - next.first + 1;
           // Only the way out counts: once the letter's middle is past 0.4 of the radius, it never gets wider than a column more than before.
@@ -374,7 +396,7 @@ describe('renderBase: the lettering', () => {
     expect(bad.slice(0, 5)).toEqual([]);
   });
 
-  it('leaves no lettering at all in the very last columns: the silhouette edge is the drum\'s, not a cut letter', () => {
+  it("leaves no lettering at all in the very last columns: the silhouette edge is the drum's, not a cut letter", () => {
     for (let t = 0; t < FULL; t += 0.05) {
       const p = draw(t, 4);
       // Within 1% of the radius of the silhouette, a letter is thinner than a device column's worth of font column.
@@ -443,7 +465,8 @@ describe('renderBase: the turn', () => {
 
   it('keeps the lettering and the gems periodic in the whole turn, whatever the grooves and studs do', () => {
     // The letters and the gems are laid evenly round the drum.
-    const only = (p: Uint32Array): number[] => Array.from(p, (c, i) => (isInk(c) || c === hex('#c8102e') || c === hex('#1f6f5c') ? i : -1)).filter((i) => i >= 0);
+    const only = (p: Uint32Array): number[] =>
+      Array.from(p, (c, i) => (isInk(c) || c === hex('#c8102e') || c === hex('#1f6f5c') ? i : -1)).filter((i) => i >= 0);
     for (const t of [0, START_TURN, 1.3, 4]) expect(only(draw(t + FULL)), `turn ${t}`).toEqual(only(draw(t)));
   });
 
@@ -453,7 +476,8 @@ describe('renderBase: the turn', () => {
     const columns = (turn: number): number[] => {
       const p = draw(turn, 4);
       const out: number[] = [];
-      for (let x = 0; x < BASE_WIDTH * 4; x++) if ([red, green].includes(at(p, 4, x, 1 * 4 + 1)) || [red, green].includes(at(p, 4, x, 2 * 4 + 1))) out.push(x);
+      for (let x = 0; x < BASE_WIDTH * 4; x++)
+        if ([red, green].includes(at(p, 4, x, 1 * 4 + 1)) || [red, green].includes(at(p, 4, x, 2 * 4 + 1))) out.push(x);
       return out;
     };
     const a = columns(1);
@@ -477,7 +501,7 @@ describe('renderBase: the turn', () => {
     expect(new Set(stripes(0.8)).size, 'the row holds the drum and its darker grooves').toBeGreaterThanOrEqual(2);
   });
 
-  it('turns the drum smoothly: a turn of 0.01 rad changes less than a third of the base\'s pixels', () => {
+  it("turns the drum smoothly: a turn of 0.01 rad changes less than a third of the base's pixels", () => {
     const k = 1;
     for (const t of [0, START_TURN, 2.2, 5.1]) {
       const a = draw(t, k);

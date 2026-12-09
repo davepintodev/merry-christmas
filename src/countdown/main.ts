@@ -10,8 +10,9 @@
 // with the scene (src/page/pixel.ts), and once the countdown first shows the
 // page asks for the scene's own file; a failure leaves this plain sky.
 // XMAS-131 "Wallpaper Engine build": the wallpaper page carries the scene inline, so it never asks for a file.
-import { makeClock, phaseAt, timeLeft, type TimeLeft } from '../shared/clock.ts';
+
 import { countdownDrop, pagePixels } from '../page/pixel.ts';
+import { makeClock, phaseAt, type TimeLeft, timeLeft } from '../shared/clock.ts';
 import { PHONE_EXTRA_SKY, SKY_ABOVE } from '../shared/sky.ts';
 import { announcement, spokenTime } from './announce.ts';
 import { skyAndInk } from './colours.ts';

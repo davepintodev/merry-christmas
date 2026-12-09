@@ -5,17 +5,17 @@
 // alpha x the flake colour, and the alpha is read back from it.
 import { describe, expect, it } from 'vitest';
 import { masterColours } from '../../art/colours.ts';
-import { sceneFrame, sceneLayout, type SceneInput } from './frame.ts';
+import type { PhaseReading } from '../shared/clock.ts';
+import { type SceneInput, sceneFrame, sceneLayout } from './frame.ts';
 import {
-  OUTSIDE_SNOW,
   createOutsideSnow,
   drawOutsideSnow,
-  setOutsideChristmasDay,
-  stepOutsideSnow,
+  OUTSIDE_SNOW,
   type OutsideFlake,
   type OutsideSnow,
+  setOutsideChristmasDay,
+  stepOutsideSnow,
 } from './outside-snow.ts';
-import type { PhaseReading } from '../shared/clock.ts';
 
 const W = 240;
 const H = 180;
@@ -24,7 +24,7 @@ const LAYOUT = sceneLayout(W, H, SEED);
 const GROUND = LAYOUT.groundTop;
 const SKY_COLOUR = [0x8f, 0x8a, 0xd0];
 const GROUND_COLOUR = [0xb9, 0xc3, 0xee];
-const GLOBE_BACK = 0xaebcf0;
+const _GLOBE_BACK = 0xaebcf0;
 
 function flake(x: number, y: number, d: number, over: Partial<OutsideFlake> = {}): OutsideFlake {
   return { x, y, v: 5, d, p: 0, ...over };
@@ -67,13 +67,12 @@ const SPARKLE = [...PLUS, '-2,0', '0,-2', '0,2', '2,0'].sort();
 const SKY_Y = 40;
 const GROUND_Y = GROUND + 6;
 
-function count(christmasDay: boolean): number {
+function _count(christmasDay: boolean): number {
   const a = christmasDay ? OUTSIDE_SNOW.christmasDay.amount : OUTSIDE_SNOW.ordinary.amount;
   return Math.round(((W * H) / 700) * a);
 }
 
 describe('outside snow: the amounts', () => {
-
   it('an ordinary day makes round(W*H/700*2.5) flakes', () => {
     expect(createOutsideSnow(1, W, H, false).flakes).toHaveLength(154);
   });
@@ -83,8 +82,8 @@ describe('outside snow: the amounts', () => {
   });
 
   it('the count scales with the picture size', () => {
-    expect(createOutsideSnow(1, 120, 90, false).flakes).toHaveLength(Math.round((120 * 90) / 700 * 2.5));
-    expect(createOutsideSnow(1, 480, 270, true).flakes).toHaveLength(Math.round((480 * 270) / 700 * 4));
+    expect(createOutsideSnow(1, 120, 90, false).flakes).toHaveLength(Math.round(((120 * 90) / 700) * 2.5));
+    expect(createOutsideSnow(1, 480, 270, true).flakes).toHaveLength(Math.round(((480 * 270) / 700) * 4));
   });
 
   it('every flake starts inside the picture with v in 3..8 px/s, depth and phase in range', () => {
@@ -378,12 +377,22 @@ describe('outside snow drawing: tiers', () => {
   it('a sparkle has its centre and four arms at full strength and its four tips at 0.4 of that', () => {
     const m = drawn([flake(100.5, SKY_Y + 0.5, 0.97)]);
     const full = m.get(`100,${SKY_Y}`)!;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+    for (const [dx, dy] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ] as const) {
       expect(m.get(`${100 + dx},${SKY_Y + dy}`), `${dx},${dy}`).toBe(full);
     }
     const a = alphaOf(full, SKY_COLOUR);
     expect(a).toBeCloseTo(1, 2);
-    for (const k of [[-2, 0], [2, 0], [0, -2], [0, 2]] as const) {
+    for (const k of [
+      [-2, 0],
+      [2, 0],
+      [0, -2],
+      [0, 2],
+    ] as const) {
       const tip = m.get(`${100 + k[0]},${SKY_Y + k[1]}`)!;
       expect(alphaOf(tip, SKY_COLOUR)).toBeCloseTo(0.4, 2);
       expect(luma(tip)).toBeLessThan(luma(full));
@@ -420,7 +429,14 @@ describe('outside snow drawing: tiers', () => {
 
 describe('outside snow drawing: edges of the picture', () => {
   it('flakes off any edge draw nothing and do not throw', () => {
-    for (const [x, y] of [[-10, 50], [W + 10, 50], [50, -10], [50, H + 10], [W, 50], [50, H]] as const) {
+    for (const [x, y] of [
+      [-10, 50],
+      [W + 10, 50],
+      [50, -10],
+      [50, H + 10],
+      [W, 50],
+      [50, H],
+    ] as const) {
       expect(drawn([flake(x + 0.5, y + 0.5, 0.1)]).size, `${x},${y}`).toBe(0);
     }
   });
@@ -595,9 +611,7 @@ describe('outside snow in sceneFrame', () => {
     const gx = LAYOUT.globe.cx;
     const gy = LAYOUT.globe.cy - 20;
     const globeSnow = { flakes: [{ x: 0.25, y: -19.25, z: 20, resting: false, phase: 0 }], stir: 0 };
-    const withBoth = sceneFrame(
-      input({ snow: globeSnow, outsideSnow: snowOf([flake(gx + 0.5, gy + 0.5, 0.1)]) }),
-    ).picture;
+    const withBoth = sceneFrame(input({ snow: globeSnow, outsideSnow: snowOf([flake(gx + 0.5, gy + 0.5, 0.1)]) })).picture;
     const outsideOnly = sceneFrame(input({ outsideSnow: snowOf([flake(gx + 0.5, gy + 0.5, 0.1)]) })).picture;
     expect(withBoth).toEqual(outsideOnly);
   });

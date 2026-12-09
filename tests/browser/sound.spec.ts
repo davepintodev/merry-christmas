@@ -4,7 +4,7 @@
 // all, a press leaves the button off and throws nothing.
 // The clock is the real one here: nothing in these checks waits on a frame, and a reload needs the page to run on.
 // AudioContext is wrapped by an init script that counts its constructions; every page load starts the count at zero.
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, type Page, type Request, test } from '@playwright/test';
 
 const NOW = '2026-12-01T22:00:00';
 const VIEWPORT = { width: 360, height: 700 };

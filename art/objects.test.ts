@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { objects, type ArtObject } from './objects.ts';
+import { type ArtObject, objects } from './objects.ts';
 import { sheets } from './sheets.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -71,7 +71,6 @@ describe('art/objects.ts: the object list', () => {
       expect(Number.isInteger(o.height) && o.height > 0, o.name).toBe(true);
     }
   });
-
 });
 
 describe('art/sheets.ts is derived from the object list', () => {

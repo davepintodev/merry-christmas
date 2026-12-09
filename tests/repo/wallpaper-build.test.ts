@@ -17,7 +17,9 @@ let project: Record<string, unknown> = {};
 let siteDir = '';
 
 function listFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? listFiles(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? listFiles(path.join(dir, e.name)) : [path.join(dir, e.name)],
+  );
 }
 
 beforeAll(async () => {
@@ -26,7 +28,13 @@ beforeAll(async () => {
   html = readFileSync(path.join(OUT, 'index.html'), 'utf8');
   project = JSON.parse(readFileSync(path.join(OUT, 'project.json'), 'utf8')) as Record<string, unknown>;
   siteDir = mkdtempSync(path.join(tmpdir(), 'wallpaper-site-'));
-  await build({ root: ROOT, configFile: path.join(ROOT, 'vite.config.ts'), logLevel: 'silent', publicDir: false, build: { outDir: siteDir, emptyOutDir: true } });
+  await build({
+    root: ROOT,
+    configFile: path.join(ROOT, 'vite.config.ts'),
+    logLevel: 'silent',
+    publicDir: false,
+    build: { outDir: siteDir, emptyOutDir: true },
+  });
 }, 240_000);
 
 afterAll(() => {
@@ -38,7 +46,11 @@ describe('the wallpaper folder', () => {
     for (const f of ['index.html', 'project.json', 'preview.png']) expect(existsSync(path.join(OUT, f)), f).toBe(true);
     const png = readFileSync(path.join(OUT, 'preview.png'));
     expect([...png.subarray(1, 4)]).toEqual([0x50, 0x4e, 0x47]);
-    expect(readFileSync(path.join(ROOT, '.gitignore'), 'utf8').split('\n').map((l) => l.trim())).toContain('wallpaper/');
+    expect(
+      readFileSync(path.join(ROOT, '.gitignore'), 'utf8')
+        .split('\n')
+        .map((l) => l.trim()),
+    ).toContain('wallpaper/');
   });
 
   it('project.json is a web wallpaper with a title, the preview and the two properties', () => {

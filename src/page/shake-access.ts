@@ -2,7 +2,7 @@
 // for motion readings, and passes them to the shake model (shake.ts). Where no tap is needed it listens at once. Where
 // it is needed, the page shows a button; a tap asks, and the answer decides whether the page ever listens. Real motion
 // data keeps it listening; without any within SHAKE_SETTINGS.waitSec it gives up and stops listening.
-import { createShake, SHAKE_SETTINGS, type MotionReading, type ShakeOutput } from './shake.ts';
+import { createShake, type MotionReading, SHAKE_SETTINGS, type ShakeOutput } from './shake.ts';
 
 /** The browser's motion facts and calls, as the page needs them: the window in the page, a fake in the tests. */
 export interface ShakeHost {

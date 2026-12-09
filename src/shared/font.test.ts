@@ -24,7 +24,6 @@ function rows(ch: string): string[] {
 }
 
 describe('font', () => {
-
   it.each(NARROW_CHARS)('looks up %s: 3x5, one colour number per pixel, at least one drawn pixel', (ch) => {
     const g = glyph(ch);
     expect(g).toBeDefined();
@@ -51,7 +50,13 @@ describe('font', () => {
   it('the generated font module holds M at x=156, 5x5, on the font sheet', () => {
     const d = fontDrawings['M'];
     expect(d).toBeDefined();
-    expect({ sheet: d?.sheet, x: d?.x, y: d?.y, width: d?.width, height: d?.height }).toEqual({ sheet: 'font.png', x: 156, y: 0, width: 5, height: 5 });
+    expect({ sheet: d?.sheet, x: d?.x, y: d?.y, width: d?.width, height: d?.height }).toEqual({
+      sheet: 'font.png',
+      x: 156,
+      y: 0,
+      width: 5,
+      height: 5,
+    });
   });
 
   it('returns the packed drawing from the generated art module for that character', () => {

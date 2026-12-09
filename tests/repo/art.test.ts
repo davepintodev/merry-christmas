@@ -19,7 +19,6 @@ function readText(rel: string): string {
 }
 
 describe('committed art outputs are up to date', () => {
-
   it(`${GPL} is the GIMP palette of the master colour list`, () => {
     const text = readText(GPL);
     const name = /^Name: (.*)$/m.exec(text)?.[1] ?? '';

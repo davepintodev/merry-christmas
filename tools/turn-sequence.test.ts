@@ -10,7 +10,8 @@ import { useTempDirs } from '../tests/helpers/temp.ts';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tempDir = useTempDirs('xmas-turn-');
 
-const run = (args: string[]) => spawnSync(process.execPath, [path.join(ROOT, 'tools', 'turn-sequence.ts'), ...args], { cwd: ROOT, encoding: 'utf8', timeout: 120_000 });
+const run = (args: string[]) =>
+  spawnSync(process.execPath, [path.join(ROOT, 'tools', 'turn-sequence.ts'), ...args], { cwd: ROOT, encoding: 'utf8', timeout: 120_000 });
 
 describe('turn-sequence', () => {
   const dir = path.join(tempDir(), 'nested', 'out');

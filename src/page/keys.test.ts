@@ -1,8 +1,8 @@
 // XMAS-44a: the pure keyboard model. Arrows turn and stir as a drag of the same art pixels does,
 // a held key is a steady slow turn, Space/Enter is a flick-sized burst. Outputs are per-step deltas.
 import { describe, expect, it, vi } from 'vitest';
-import { DRAG_SETTINGS as D, createDrag } from './drag.ts';
-import { KEY_SETTINGS, createKeys } from './keys.ts';
+import { createDrag, DRAG_SETTINGS as D } from './drag.ts';
+import { createKeys, KEY_SETTINGS } from './keys.ts';
 
 const own = { pressTurn: 0.1, heldTurnRate: 1, holdDelay: 0.5, burstMultiple: 2 };
 const mk = (random?: () => number) => createKeys(own, random);
@@ -127,7 +127,11 @@ describe('burst', () => {
   });
 
   it('pushes along the random angle: 0 to the right, 0.25 to +y, 0.5 to the left', () => {
-    for (const [r, x, y] of [[0, 1, 0], [0.25, 0, 1], [0.5, -1, 0]] as const) {
+    for (const [r, x, y] of [
+      [0, 1, 0],
+      [0.25, 0, 1],
+      [0.5, -1, 0],
+    ] as const) {
       const k = mk(() => r);
       k.keyDown('burst');
       const out = k.step(0.016);

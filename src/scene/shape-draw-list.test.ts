@@ -4,15 +4,15 @@
 // higher zoom each block's centre pixel is the zoom 1 picture. sceneFrame can
 // leave the bodies out (shapeBodies: false) while the shadows stay.
 import { describe, expect, it } from 'vitest';
+import { masterColours } from '../../art/colours.ts';
 import type { Drawing } from '../shared/art.generated.ts';
 import type { PhaseReading } from '../shared/clock.ts';
-import { masterColours } from '../../art/colours.ts';
 import { BASE_WIDTH, renderBase } from './base-fine.ts';
-import { sceneFrame, sceneLayout, type SceneInput, type SceneLayout } from './frame.ts';
+import { type SceneInput, type SceneLayout, sceneFrame, sceneLayout } from './frame.ts';
 import { BASE_SINK } from './globe.ts';
-import { renderDrawList, renderShadowSteps, shadowDrawList, shapeDrawList, type DrawStep, type ShadowStep } from './shape-draw-list.ts';
+import { type DrawStep, renderDrawList, renderShadowSteps, type ShadowStep, shadowDrawList, shapeDrawList } from './shape-draw-list.ts';
+import { type GlobeShape, globeShapes, onFloor, projectShape, sheet, wrapTurn } from './shapes.ts';
 import { drawShapes } from './shapes-draw.ts';
-import { globeShapes, onFloor, projectShape, sheet, wrapTurn, type GlobeShape } from './shapes.ts';
 
 const W = 240;
 const H = 180;
@@ -64,7 +64,7 @@ function farFirst(shapes: readonly GlobeShape[], turn: number): GlobeShape[] {
   const sin = Math.sin(t);
   return [...shapes].sort(
     (a, b) =>
-      (a.x * sin + a.z * cos) - (b.x * sin + b.z * cos) ||
+      a.x * sin + a.z * cos - (b.x * sin + b.z * cos) ||
       a.x - b.x ||
       a.z - b.z ||
       (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0) ||
@@ -73,7 +73,13 @@ function farFirst(shapes: readonly GlobeShape[], turn: number): GlobeShape[] {
 }
 
 /** The step the agreed rules give a projected face: a, b, d are the top left, top right and bottom left corners; a gable hangs the drawing from its apex's level. */
-function expectedStep(face: { drawing: string; corners: readonly (readonly [number, number])[] }): { name: string; a: number[]; b: number[]; d: number[]; clip?: number[][] } {
+function expectedStep(face: { drawing: string; corners: readonly (readonly [number, number])[] }): {
+  name: string;
+  a: number[];
+  b: number[];
+  d: number[];
+  clip?: number[][];
+} {
   const ring = face.corners;
   const [p, q, r, s] = ring;
   if (ring.length === 4 && p && q && s) return { name: face.drawing, a: [...p], b: [...q], d: [...s] };
@@ -181,7 +187,7 @@ describe('shapeDrawList: the list', () => {
     expect(shapeDrawList(0.4, [])).toEqual([]);
   });
 
-  it('has one step per visible face, far shapes first and inside a shape its far faces first, a, b, d from the corners and a gable\'s triangle as the clip, at several turns', () => {
+  it("has one step per visible face, far shapes first and inside a shape its far faces first, a, b, d from the corners and a gable's triangle as the clip, at several turns", () => {
     let quads = 0;
     let gables = 0;
     for (const turn of SWEEP) {
@@ -222,7 +228,7 @@ describe('shapeDrawList: the list', () => {
     expect(firstDrawings(shapeDrawList(Math.PI, [far, nearOne]), nearOne, Math.PI)).toEqual(farFaces(nearOne, Math.PI));
   });
 
-  it('keeps a gable drawing\'s proportions: one art unit down per drawing row, its width axis the base edge, the triangle inside the drawing', () => {
+  it("keeps a gable drawing's proportions: one art unit down per drawing row, its width axis the base edge, the triangle inside the drawing", () => {
     let gables = 0;
     for (const turn of SWEEP) {
       for (const step of shapeDrawList(turn)) {
@@ -320,12 +326,17 @@ describe('renderDrawList: the renderer', () => {
   });
 
   it('draws only the clip triangle of a clipped step', () => {
-    const clip = [[-4, 4], [0, -4], [4, 4]] as const;
+    const clip = [
+      [-4, 4],
+      [0, -4],
+      [4, 4],
+    ] as const;
     const step: DrawStep = { drawing: plainDrawing(1, 1, [1]), a: [-4, -4], b: [4, -4], d: [-4, 4], clip };
     for (const zoom of [1, 3]) {
       const picture = drawSmall([step], zoom, 12);
       const side = 12 * zoom;
-      const at = (ax: number, ay: number): number => picture[Math.floor((ay + 6) * zoom + zoom / 2) * side + Math.floor((ax + 6) * zoom + zoom / 2)] ?? -1;
+      const at = (ax: number, ay: number): number =>
+        picture[Math.floor((ay + 6) * zoom + zoom / 2) * side + Math.floor((ax + 6) * zoom + zoom / 2)] ?? -1;
       expect(at(0, 3)).toBe(COLOURS[0]); // low in the middle: inside
       expect(at(0, -3)).toBe(COLOURS[0]); // near the apex: inside
       expect(at(-3.5, -3.5)).toBe(FILL); // the top left corner is cut away
@@ -334,7 +345,7 @@ describe('renderDrawList: the renderer', () => {
     }
   });
 
-  it('leaves every pixel outside the shapes\' boxes untouched', () => {
+  it("leaves every pixel outside the shapes' boxes untouched", () => {
     for (const turn of [0, 1.7, 3.0]) {
       for (const zoom of [1, 3]) {
         const steps = shapeDrawList(turn);
@@ -388,7 +399,7 @@ describe('renderDrawList: the renderer', () => {
   });
 });
 
-describe('the list at zoom 1 is today\'s drawShapes bodies', () => {
+describe("the list at zoom 1 is today's drawShapes bodies", () => {
   it('equals every pixel drawShapes paints as a body, over two different fills, over the whole sweep', () => {
     for (const turn of SWEEP) {
       for (const fill of [FILL, FILL_B]) {
@@ -403,7 +414,7 @@ describe('the list at zoom 1 is today\'s drawShapes bodies', () => {
     }
   });
 
-  it('equals sceneFrame\'s whole picture when laid over the frame without bodies (Santa in its depth order): over the whole sweep, in every phase and at negative, whole or many turns', () => {
+  it("equals sceneFrame's whole picture when laid over the frame without bodies (Santa in its depth order): over the whole sweep, in every phase and at negative, whole or many turns", () => {
     const phases: PhaseReading[] = [
       { from: 'dawn', to: 'dawn', share: 0 },
       { from: 'sunset', to: 'sunset', share: 0 },
@@ -421,7 +432,7 @@ describe('the list at zoom 1 is today\'s drawShapes bodies', () => {
     }
   });
 
-  it('with a lean, shapeBodies:false changes nothing outside the globe\'s box, and something inside it', () => {
+  it("with a lean, shapeBodies:false changes nothing outside the globe's box, and something inside it", () => {
     for (const turn of [0.4, 2.9]) {
       const whole = sceneFrame(sceneInput({ turn, lean: 0.05 }));
       const bare = sceneFrame(withBodies(false, { turn, lean: 0.05 }));
@@ -468,7 +479,7 @@ describe('the list at a higher zoom', () => {
     }
   });
 
-  it('keeps a gable\'s proportions: its drawn width and height scale with the zoom', () => {
+  it("keeps a gable's proportions: its drawn width and height scale with the zoom", () => {
     let gables = 0;
     let measured = 0;
     for (const turn of SWEEP) {
@@ -478,12 +489,18 @@ describe('the list at a higher zoom', () => {
           const picture = filled(LAYOUT, zoom, FILL);
           renderDrawList(picture, W, LAYOUT, [step], zoom);
           const side = W * zoom;
-          let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+          let l = Infinity,
+            r = -Infinity,
+            t = Infinity,
+            b = -Infinity;
           picture.forEach((p, i) => {
             if (p === FILL) return;
             const x = i % side;
             const y = Math.floor(i / side);
-            l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+            l = Math.min(l, x);
+            r = Math.max(r, x);
+            t = Math.min(t, y);
+            b = Math.max(b, y);
           });
           return r < l ? { w: 0, h: 0 } : { w: (r - l + 1) / zoom, h: (b - t + 1) / zoom };
         };
@@ -562,21 +579,34 @@ describe('sceneFrame: the shapeBodies option', () => {
 });
 
 const AWKWARD = [0, 0.5, 1.5, 2.5, 4, Math.PI / 4, (3 * Math.PI) / 4];
-const PHASES: PhaseReading[] = [NIGHT, { from: 'dawn', to: 'dawn', share: 0 }, { from: 'sunset', to: 'sunset', share: 0 }, { from: 'frosty-morning', to: 'sunset', share: 0.25 }];
+const PHASES: PhaseReading[] = [
+  NIGHT,
+  { from: 'dawn', to: 'dawn', share: 0 },
+  { from: 'sunset', to: 'sunset', share: 0 },
+  { from: 'frosty-morning', to: 'sunset', share: 0.25 },
+];
 
 /** A shadow step that covers a whole box around the globe, to see only the floor disc's clip. */
 function wideStep(layout: SceneLayout): ShadowStep {
   const { cx, cy } = layout.globe;
-  return { polygon: [[-cx - 50, -cy - 50], [layout.width - cx + 50, -cy - 50], [layout.width - cx + 50, layout.height - cy + 50], [-cx - 50, layout.height - cy + 50]] };
+  return {
+    polygon: [
+      [-cx - 50, -cy - 50],
+      [layout.width - cx + 50, -cy - 50],
+      [layout.width - cx + 50, layout.height - cy + 50],
+      [-cx - 50, layout.height - cy + 50],
+    ],
+  };
 }
 
 describe('shadowDrawList: the list', () => {
   it('throws a RangeError for a turn that is not finite, and is empty for no shapes', () => {
-    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) expect(() => shadowDrawList(bad)).toThrow(RangeError);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])
+      expect(() => shadowDrawList(bad)).toThrow(RangeError);
     expect(shadowDrawList(0.3, [])).toEqual([]);
   });
 
-  it('has one step per shape, each a flat polygon of at least three finite vertices, far shapes first: each shape\'s step sits at its far-first place', () => {
+  it("has one step per shape, each a flat polygon of at least three finite vertices, far shapes first: each shape's step sits at its far-first place", () => {
     for (const turn of [...SWEEP, 0.4]) {
       const all = shadowDrawList(turn);
       expect(all).toHaveLength(globeShapes.length);
@@ -611,7 +641,7 @@ describe('shadowDrawList: the list', () => {
     expect(shapes).toEqual(before);
   });
 
-  it('is smooth: a small turn moves each corner less than an art unit off the next shadow\'s outline, and the corners are not on whole art units', () => {
+  it("is smooth: a small turn moves each corner less than an art unit off the next shadow's outline, and the corners are not on whole art units", () => {
     // The distance from (x, y) to the nearest edge of `ring`.
     const outlineDistance = (ring: readonly (readonly [number, number])[], x: number, y: number): number =>
       Math.min(
@@ -639,7 +669,7 @@ describe('shadowDrawList: the list', () => {
   });
 });
 
-describe('renderShadowSteps: at zoom 1 it is today\'s drawShapes shadows', () => {
+describe("renderShadowSteps: at zoom 1 it is today's drawShapes shadows", () => {
   it('equals the shadows drawShapes paints, pixel for pixel, over two fills, at the awkward turns', () => {
     let painted = 0;
     for (const turn of AWKWARD) {
@@ -661,7 +691,11 @@ describe('renderShadowSteps: at zoom 1 it is today\'s drawShapes shadows', () =>
         drawShapes(today, W, LAYOUT, phase, turn, globeShapes, 'shadows');
         const mine = shadowsOn(turn, 1, FILL);
         let first = -1;
-        for (let i = 0; i < mine.length; i++) if (mine[i] !== today[i]) { first = i; break; }
+        for (let i = 0; i < mine.length; i++)
+          if (mine[i] !== today[i]) {
+            first = i;
+            break;
+          }
         expect(first, `phase ${phase.from}->${phase.to}, turn ${turn}`).toBe(-1);
         expect(mine.length).toBe(today.length);
       }
@@ -688,7 +722,6 @@ describe('renderShadowSteps: at zoom 1 it is today\'s drawShapes shadows', () =>
     // One flat shade, over one fill: every shadow pixel is the same colour, not the fill and not a body colour.
     expect(new Set(painted).size).toBeLessThanOrEqual(2);
   });
-
 });
 
 describe('renderShadowSteps: the floor disc', () => {
@@ -721,10 +754,35 @@ describe('renderShadowSteps: the floor disc', () => {
   });
 
   it('paints nothing for an empty list, a step wholly off the disc or far outside the picture, or a degenerate polygon (a line, a point), and does not throw', () => {
-    const far: ShadowStep = { polygon: [[900, 900], [950, 900], [950, 950], [900, 950]] };
-    const negative: ShadowStep = { polygon: [[-900, -900], [-850, -900], [-850, -850]] };
-    const line: ShadowStep = { polygon: [[0, 0], [10, 0], [20, 0]] };
-    const point: ShadowStep = { polygon: [[3, 3], [3, 3], [3, 3]] };
+    const far: ShadowStep = {
+      polygon: [
+        [900, 900],
+        [950, 900],
+        [950, 950],
+        [900, 950],
+      ],
+    };
+    const negative: ShadowStep = {
+      polygon: [
+        [-900, -900],
+        [-850, -900],
+        [-850, -850],
+      ],
+    };
+    const line: ShadowStep = {
+      polygon: [
+        [0, 0],
+        [10, 0],
+        [20, 0],
+      ],
+    };
+    const point: ShadowStep = {
+      polygon: [
+        [3, 3],
+        [3, 3],
+        [3, 3],
+      ],
+    };
     for (const steps of [[], [far, negative], [line, point]]) {
       const picture = filled(LAYOUT, 1, FILL);
       expect(() => renderShadowSteps(picture, W, LAYOUT, steps, 1)).not.toThrow();
@@ -732,11 +790,26 @@ describe('renderShadowSteps: the floor disc', () => {
     }
   });
 
-  it('a step half off the picture\'s edge paints its on-disc part without wrapping to the other side', () => {
+  it("a step half off the picture's edge paints its on-disc part without wrapping to the other side", () => {
     const { cx } = LAYOUT.globe;
     const picture = filled(LAYOUT, 1, FILL);
     // A box that starts left of the picture and ends at the globe's centre.
-    renderShadowSteps(picture, W, LAYOUT, [{ polygon: [[-cx - 40, -10], [0, -10], [0, 10], [-cx - 40, 10]] }], 1);
+    renderShadowSteps(
+      picture,
+      W,
+      LAYOUT,
+      [
+        {
+          polygon: [
+            [-cx - 40, -10],
+            [0, -10],
+            [0, 10],
+            [-cx - 40, 10],
+          ],
+        },
+      ],
+      1,
+    );
     const painted = paintedAt(picture, 1);
     for (const [dx, dy] of painted) {
       expect(dx).toBeLessThanOrEqual(0);

@@ -5,18 +5,28 @@
 // sheet, phases only swap colour tables, and the globe's place is reserved.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { masterColours } from '../../art/colours.ts';
+import { steady } from '../../tests/helpers/phase.ts';
+import { at, hexNum } from '../../tests/helpers/scene.ts';
 import { skyAndInk } from '../countdown/colours.ts';
 import { contrast, MIN_CONTRAST_RATIO, relativeLuminance } from '../countdown/contrast.ts';
 import { countdownFrame } from '../countdown/render.ts';
-import { SKY_ABOVE } from '../shared/sky.ts';
 import { drawings } from '../shared/art.generated.ts';
-import { phaseAt, type PhaseName, type PhaseReading } from '../shared/clock.ts';
-import { DISC_MARGIN, DISC_SIZE, GLOBE_RADIUS, MIN_HEIGHT, sceneFrame, sceneLayout, type SceneFrame, type SceneInput, type SceneLayout } from './frame.ts';
+import { type PhaseName, type PhaseReading, phaseAt } from '../shared/clock.ts';
+import { SKY_ABOVE } from '../shared/sky.ts';
 import { BASE_ROWS, BASE_WIDTH } from './base-fine.ts';
+import {
+  DISC_MARGIN,
+  DISC_SIZE,
+  GLOBE_RADIUS,
+  MIN_HEIGHT,
+  type SceneFrame,
+  type SceneInput,
+  type SceneLayout,
+  sceneFrame,
+  sceneLayout,
+} from './frame.ts';
 import { BASE_SINK } from './globe.ts';
-import { createGlobeSnow, stepGlobeSnow, type Flake, type GlobeSnow } from './snow.ts';
-import { at, hexNum } from '../../tests/helpers/scene.ts';
-import { steady } from '../../tests/helpers/phase.ts';
+import { createGlobeSnow, type Flake, type GlobeSnow, stepGlobeSnow } from './snow.ts';
 
 const PHASES: PhaseName[] = ['dawn', 'frosty-morning', 'sunset', 'purple-night'];
 const W = 240;
@@ -127,8 +137,14 @@ const STAR_READINGS: [string, PhaseReading][] = [
 
 /** The blends with Dawn in them, which bend through a via ramp instead of mixing straight. */
 const DAWN_BLENDS = BLEND_PAIRS.slice(0, 2);
-const DAWN_SIZES: [number, number][] = [[130, 260], [120, 420], [240, 172]];
-const DAWN_CASES: [number, number, number][] = DAWN_SIZES.flatMap(([w, h]) => [0.25, 0.5, 0.75].map((s): [number, number, number] => [w, h, s]));
+const DAWN_SIZES: [number, number][] = [
+  [130, 260],
+  [120, 420],
+  [240, 172],
+];
+const DAWN_CASES: [number, number, number][] = DAWN_SIZES.flatMap(([w, h]) =>
+  [0.25, 0.5, 0.75].map((s): [number, number, number] => [w, h, s]),
+);
 /** Most one channel may move from one sky row to the next before it shows as a band. */
 const MAX_SKY_STEP = 8;
 /** Mid-blend horizon floors: below these the colour reads as grey. */
@@ -164,7 +180,7 @@ describe('sceneFrame: the picture', () => {
       const target = new Uint32Array(W * H).fill(SENTINEL);
       const f = sceneFrame(input({ phase: phase as PhaseReading }), target);
       expect(f.picture).toBe(target);
-      expect(target.findIndex((c) => c === SENTINEL)).toBe(-1);
+      expect(target.indexOf(SENTINEL)).toBe(-1);
       expect(Array.from(target).every((c) => c <= 0xffffff)).toBe(true);
     },
   );
@@ -202,7 +218,14 @@ describe('sceneFrame: the picture', () => {
   });
 
   // XMAS-68: the base is 28 rows, its top 5 over the glass's foot; under its bottom row the layout keeps 12 rows (its shadow and a margin).
-  it.each([[240, MIN_HEIGHT], [112, MIN_HEIGHT], [240, 180], [320, 300], [130, 260], [200, 1130]])('keeps the base and 12 rows under it inside a %i x %i picture: groundTop is at most height - 35', (width, height) => {
+  it.each([
+    [240, MIN_HEIGHT],
+    [112, MIN_HEIGHT],
+    [240, 180],
+    [320, 300],
+    [130, 260],
+    [200, 1130],
+  ])('keeps the base and 12 rows under it inside a %i x %i picture: groundTop is at most height - 35', (width, height) => {
     const l = sceneLayout(width, height, SEED);
     expect(l.groundTop).toBeLessThanOrEqual(height - 35);
     expect(l.groundTop - BASE_SINK + BASE_ROWS + 12).toBeLessThanOrEqual(height);
@@ -291,36 +314,69 @@ describe('sceneFrame: determinism', () => {
 });
 
 describe('sceneLayout: places', () => {
-  const SIZES: [number, number][] = [[W, H], [320, 180], [240, 300], [161, 172], [2 * GLOBE_RADIUS, 172]];
+  const SIZES: [number, number][] = [
+    [W, H],
+    [320, 180],
+    [240, 300],
+    [161, 172],
+    [2 * GLOBE_RADIUS, 172],
+  ];
 
-  it.each(SIZES)('lays out a %s x %s picture: frame.layout matches sceneLayout, the 21-across disc sits at the top left clear of the globe, radius 56, centred across, wholly inside', (width, height) => {
-    expect(sceneFrame(input({ width, height })).layout).toEqual(sceneLayout(width, height, SEED));
-    expect(sceneFrame(input({ width, height })).picture.length).toBe(width * height);
-    const l = sceneLayout(width, height, SEED);
-    const { globe } = l;
-    expect(GLOBE_RADIUS).toBe(56);
-    expect(globe.radius).toBe(GLOBE_RADIUS);
-    expect(Math.abs(globe.cx - width / 2)).toBeLessThanOrEqual(0.5);
-    expect(globe.cx - globe.radius).toBeGreaterThanOrEqual(0);
-    expect(globe.cx + globe.radius).toBeLessThanOrEqual(width);
-    expect(globe.cy - globe.radius).toBeGreaterThanOrEqual(0);
-    expect(globe.cy + globe.radius).toBeLessThanOrEqual(height);
-    expect(DISC_SIZE).toBe(21);
-    expect(l.disc.width).toBe(21);
-    expect(l.disc.height).toBe(21);
-    expect(l.disc.x).toBeGreaterThanOrEqual(0);
-    expect(l.disc.y).toBeGreaterThanOrEqual(0);
-    expect(l.disc.x + l.disc.width / 2).toBeLessThan(width / 3);
-    expect(l.disc.y + l.disc.height / 2).toBeLessThan(height / 2);
-    expect(l.disc.y + l.disc.height).toBeLessThanOrEqual(l.groundTop);
-    // Where even a disc flush with the left edge overlaps the globe (the narrowest pictures) there is nothing to assert.
-    if (discClearsAt(l, 0)) expect(discClearsAt(l, l.disc.x), 'disc clear of the globe').toBe(true);
-  });
+  it.each(SIZES)(
+    'lays out a %s x %s picture: frame.layout matches sceneLayout, the 21-across disc sits at the top left clear of the globe, radius 56, centred across, wholly inside',
+    (width, height) => {
+      expect(sceneFrame(input({ width, height })).layout).toEqual(sceneLayout(width, height, SEED));
+      expect(sceneFrame(input({ width, height })).picture.length).toBe(width * height);
+      const l = sceneLayout(width, height, SEED);
+      const { globe } = l;
+      expect(GLOBE_RADIUS).toBe(56);
+      expect(globe.radius).toBe(GLOBE_RADIUS);
+      expect(Math.abs(globe.cx - width / 2)).toBeLessThanOrEqual(0.5);
+      expect(globe.cx - globe.radius).toBeGreaterThanOrEqual(0);
+      expect(globe.cx + globe.radius).toBeLessThanOrEqual(width);
+      expect(globe.cy - globe.radius).toBeGreaterThanOrEqual(0);
+      expect(globe.cy + globe.radius).toBeLessThanOrEqual(height);
+      expect(DISC_SIZE).toBe(21);
+      expect(l.disc.width).toBe(21);
+      expect(l.disc.height).toBe(21);
+      expect(l.disc.x).toBeGreaterThanOrEqual(0);
+      expect(l.disc.y).toBeGreaterThanOrEqual(0);
+      expect(l.disc.x + l.disc.width / 2).toBeLessThan(width / 3);
+      expect(l.disc.y + l.disc.height / 2).toBeLessThan(height / 2);
+      expect(l.disc.y + l.disc.height).toBeLessThanOrEqual(l.groundTop);
+      // Where even a disc flush with the left edge overlaps the globe (the narrowest pictures) there is nothing to assert.
+      if (discClearsAt(l, 0)) expect(discClearsAt(l, l.disc.x), 'disc clear of the globe').toBe(true);
+    },
+  );
 
   const HEIGHTS = [MIN_HEIGHT, 173, 175, 200, 350, 700, 1130];
   const NARROW_TO_WIDE = [
     ...Array.from({ length: 300 - 2 * GLOBE_RADIUS + 1 }, (_, i) => 2 * GLOBE_RADIUS + i),
-    301, 320, 360, 375, 390, 393, 412, 428, 480, 600, 640, 768, 800, 810, 820, 960, 1024, 1180, 1280, 1366, 1440, 1536, 1920, 2560, 3840,
+    301,
+    320,
+    360,
+    375,
+    390,
+    393,
+    412,
+    428,
+    480,
+    600,
+    640,
+    768,
+    800,
+    810,
+    820,
+    960,
+    1024,
+    1180,
+    1280,
+    1366,
+    1440,
+    1536,
+    1920,
+    2560,
+    3840,
   ];
 
   it('puts the disc at min(6, the widest left gap that clears the globe), at every width and height, in whole art pixels, never narrower than at a smaller width', () => {
@@ -385,21 +441,33 @@ describe('sceneLayout: places', () => {
     expect(at(wide, W + 79, top)).not.toBe(rowSky(wide, top - 1));
   });
 
-  it.each([SEED, 1, 2, 3, 77, 0xffffffff])('places stars only in open sky (above the ground, off the disc, outside the globe) and never lets two touch (seed %s)', (seed) => {
-    const l = sceneLayout(W, H, seed);
-    const set = starSet(l);
-    expect(l.stars.length).toBeGreaterThanOrEqual(10);
-    expect(set.size).toBe(l.stars.length);
-    for (const s of l.stars) {
-      expect(Number.isInteger(s.x) && Number.isInteger(s.y)).toBe(true);
-      expect(s.x >= 0 && s.x < W && s.y >= 0 && s.y < l.groundTop, `star ${s.x},${s.y}`).toBe(true);
-      expect(inDisc(l, s.x, s.y), `star ${s.x},${s.y} on the disc`).toBe(false);
-      expect(nearGlobe(l, s.x, s.y, 1), `star ${s.x},${s.y} in the globe`).toBe(false);
-      for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const) {
-        expect(set.has(`${s.x + dx},${s.y + dy}`), `stars touch at ${s.x},${s.y}`).toBe(false);
+  it.each([SEED, 1, 2, 3, 77, 0xffffffff])(
+    'places stars only in open sky (above the ground, off the disc, outside the globe) and never lets two touch (seed %s)',
+    (seed) => {
+      const l = sceneLayout(W, H, seed);
+      const set = starSet(l);
+      expect(l.stars.length).toBeGreaterThanOrEqual(10);
+      expect(set.size).toBe(l.stars.length);
+      for (const s of l.stars) {
+        expect(Number.isInteger(s.x) && Number.isInteger(s.y)).toBe(true);
+        expect(s.x >= 0 && s.x < W && s.y >= 0 && s.y < l.groundTop, `star ${s.x},${s.y}`).toBe(true);
+        expect(inDisc(l, s.x, s.y), `star ${s.x},${s.y} on the disc`).toBe(false);
+        expect(nearGlobe(l, s.x, s.y, 1), `star ${s.x},${s.y} in the globe`).toBe(false);
+        for (const [dx, dy] of [
+          [-1, -1],
+          [0, -1],
+          [1, -1],
+          [-1, 0],
+          [1, 0],
+          [-1, 1],
+          [0, 1],
+          [1, 1],
+        ] as const) {
+          expect(set.has(`${s.x + dx},${s.y + dy}`), `stars touch at ${s.x},${s.y}`).toBe(false);
+        }
       }
-    }
-  });
+    },
+  );
 
   it('keeps stars out of the globe for many seeds and sizes', () => {
     for (let seed = 0; seed < 40; seed++) {
@@ -476,32 +544,35 @@ describe('sceneFrame: sky, ground and disc', () => {
     return [...seen][0] ?? -1;
   }
 
-  it.each(STAR_READINGS)('draws the disc in %s from the Props sheet shape: one colour per drawn colour, the sky through its clear pixels, the snow-white highlight pure white (as the base\'s white lettering ink is)', (p, phase) => {
-    const { pixels } = discArt();
-    const white = masterColours.indexOf('#ffffff') + 1;
-    const f = sceneFrame(input({ phase }));
-    const { x: dx, y: dy } = f.layout.disc;
-    const byNumber = new Map<number, number>();
-    let highlights = 0;
-    for (const [x, y] of grid(21, 21)) {
-      const n = pixels[y * 21 + x] ?? 0;
-      const got = at(f, dx + x, dy + y);
-      if (n === white) {
-        highlights++;
-        expect(got, `${p}: highlight pixel ${x},${y}`).toBe(0xffffff);
+  it.each(STAR_READINGS)(
+    "draws the disc in %s from the Props sheet shape: one colour per drawn colour, the sky through its clear pixels, the snow-white highlight pure white (as the base's white lettering ink is)",
+    (p, phase) => {
+      const { pixels } = discArt();
+      const white = masterColours.indexOf('#ffffff') + 1;
+      const f = sceneFrame(input({ phase }));
+      const { x: dx, y: dy } = f.layout.disc;
+      const byNumber = new Map<number, number>();
+      let highlights = 0;
+      for (const [x, y] of grid(21, 21)) {
+        const n = pixels[y * 21 + x] ?? 0;
+        const got = at(f, dx + x, dy + y);
+        if (n === white) {
+          highlights++;
+          expect(got, `${p}: highlight pixel ${x},${y}`).toBe(0xffffff);
+        }
+        if (n === 0) {
+          expect(got, `${p}: clear disc pixel ${x},${y} shows the sky`).toBe(rowSky(f, dy + y));
+          continue;
+        }
+        const seen = byNumber.get(n);
+        if (seen === undefined) byNumber.set(n, got);
+        else expect(got, `${p}: disc pixel ${x},${y} (drawn colour ${n})`).toBe(seen);
       }
-      if (n === 0) {
-        expect(got, `${p}: clear disc pixel ${x},${y} shows the sky`).toBe(rowSky(f, dy + y));
-        continue;
-      }
-      const seen = byNumber.get(n);
-      if (seen === undefined) byNumber.set(n, got);
-      else expect(got, `${p}: disc pixel ${x},${y} (drawn colour ${n})`).toBe(seen);
-    }
-    // The outline still reads: the drawn rim colour is not the sky behind it.
-    expect(byNumber.size).toBeGreaterThan(1);
-    expect(highlights, 'the Props sheet disc has snow-white highlight pixels').toBeGreaterThan(0);
-  });
+      // The outline still reads: the drawn rim colour is not the sky behind it.
+      expect(byNumber.size).toBeGreaterThan(1);
+      expect(highlights, 'the Props sheet disc has snow-white highlight pixels').toBeGreaterThan(0);
+    },
+  );
 
   it('shows a cool moon at night and a warm sun by day, with dawn and sunset between: the disc body changes colour, not shape', () => {
     const night = sceneFrame(input({ phase: steady('purple-night') }));
@@ -562,7 +633,8 @@ describe('sceneFrame: phases are colour tables only', () => {
       if (n !== o) changed++;
       const seen = map.get(n);
       if (seen === undefined) map.set(n, o);
-      else if (seen !== o) expect.fail(`${p}: night colour ${n.toString(16)} maps to both ${seen.toString(16)} and ${o.toString(16)} (at ${x},${y})`);
+      else if (seen !== o)
+        expect.fail(`${p}: night colour ${n.toString(16)} maps to both ${seen.toString(16)} and ${o.toString(16)} (at ${x},${y})`);
     }
     expect(changed).toBeGreaterThan(0);
   });
@@ -659,23 +731,26 @@ describe('sceneFrame: blends', () => {
       expect(pic({ width, height, phase: { from, to, share: 1 } })).toEqual(pic({ width, height, phase: steady(to) }));
     });
 
-    it.each(DAWN_CASES)('keeps the countdown strip the countdown sky, then runs the sky smoothly to the horizon (no channel steps more than 8 between rows), at %ix%i, share %d', (width, height, share) => {
-      const reading: PhaseReading = { from, to, share };
-      const f = sceneFrame(input({ width, height, phase: reading }));
-      const want = hexNum(skyAndInk(reading).sky);
-      const c = f.layout.countdown;
-      for (const [x, y] of cells(c)) {
-        if (at(f, x, y) !== want) expect.fail(`countdown pixel ${x},${y} is ${hexOf(at(f, x, y))}, not the countdown sky ${hexOf(want)}`);
-      }
-      for (let y = 1; y < f.layout.groundTop; y++) {
-        const above = rgb(rowSky(f, y - 1));
-        const here = rgb(rowSky(f, y));
-        for (let ch = 0; ch < 3; ch++) {
-          const step = Math.abs((here[ch] ?? 0) - (above[ch] ?? 0));
-          if (step > MAX_SKY_STEP) expect.fail(`row ${y - 1} -> ${y} channel ${ch} steps ${step}`);
+    it.each(DAWN_CASES)(
+      'keeps the countdown strip the countdown sky, then runs the sky smoothly to the horizon (no channel steps more than 8 between rows), at %ix%i, share %d',
+      (width, height, share) => {
+        const reading: PhaseReading = { from, to, share };
+        const f = sceneFrame(input({ width, height, phase: reading }));
+        const want = hexNum(skyAndInk(reading).sky);
+        const c = f.layout.countdown;
+        for (const [x, y] of cells(c)) {
+          if (at(f, x, y) !== want) expect.fail(`countdown pixel ${x},${y} is ${hexOf(at(f, x, y))}, not the countdown sky ${hexOf(want)}`);
         }
-      }
-    });
+        for (let y = 1; y < f.layout.groundTop; y++) {
+          const above = rgb(rowSky(f, y - 1));
+          const here = rgb(rowSky(f, y));
+          for (let ch = 0; ch < 3; ch++) {
+            const step = Math.abs((here[ch] ?? 0) - (above[ch] ?? 0));
+            if (step > MAX_SKY_STEP) expect.fail(`row ${y - 1} -> ${y} channel ${ch} steps ${step}`);
+          }
+        }
+      },
+    );
 
     it.each(DAWN_SIZES)('keeps the mid-blend horizon coloured, not grey, at %ix%i', (width, height) => {
       // Rendered at 1/2: purple night -> dawn #c889a0 (chroma 63, saturation
@@ -737,7 +812,16 @@ describe('sceneFrame: twinkling stars', () => {
           if (at(f, x, y) === sky) continue;
           lit++;
           if (!stars.has(`${x},${y}`)) expect.fail(`lit pixel ${x},${y} is not a star`);
-          for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1], [x - 1, y - 1], [x + 1, y + 1], [x - 1, y + 1], [x + 1, y - 1]] as const) {
+          for (const [nx, ny] of [
+            [x - 1, y],
+            [x + 1, y],
+            [x, y - 1],
+            [x, y + 1],
+            [x - 1, y - 1],
+            [x + 1, y + 1],
+            [x - 1, y + 1],
+            [x + 1, y - 1],
+          ] as const) {
             if (ny < 0 || ny >= f.layout.groundTop || nx < 0 || nx >= W) continue;
             if (inDisc(f.layout, nx, ny) || nearGlobe(f.layout, nx, ny)) continue;
             if (at(f, nx, ny) !== rowSky(f, ny)) expect.fail(`star at ${x},${y} spills onto ${nx},${ny}`);
@@ -751,7 +835,14 @@ describe('sceneFrame: twinkling stars', () => {
 
 describe('sceneFrame: never touches the page', () => {
   it('runs with document, window and canvas globals that throw on any use', () => {
-    const trap = new Proxy({}, { get: (_t, key) => { throw new Error(`page global touched: ${String(key)}`); } });
+    const trap = new Proxy(
+      {},
+      {
+        get: (_t, key) => {
+          throw new Error(`page global touched: ${String(key)}`);
+        },
+      },
+    );
     for (const name of ['document', 'window', 'OffscreenCanvas', 'ImageData']) vi.stubGlobal(name, trap);
     const f = sceneFrame(input({ phase: { from: 'frosty-morning', to: 'sunset', share: 0.5 } }));
     expect(f.picture.length).toBe(W * H);
@@ -775,7 +866,7 @@ describe('globe snow is not in the scene picture (XMAS-84)', () => {
     expect(pic({ snow: settledSnow(), phase: steady(p) })).toEqual(pic({ phase: steady(p) }));
   });
 
-  it('the frame with the shapes left out carries no picture of Santa or the flakes: they are the page\'s steps (XMAS-83, XMAS-84)', () => {
+  it("the frame with the shapes left out carries no picture of Santa or the flakes: they are the page's steps (XMAS-83, XMAS-84)", () => {
     const withSnow = sceneFrame(input({ snow: settledSnow(), shapeBodies: false }));
     expect(withSnow).toEqual(sceneFrame(input({ shapeBodies: false })));
     expect(Object.keys(withSnow).sort()).toEqual(['height', 'layout', 'picture', 'width']);
@@ -805,7 +896,14 @@ describe('sceneLayout: the countdown area', () => {
     expect(sceneLayout(W, H, SEED).countdown.height).toBe(SKY_ABOVE + lastRow + 1);
     expect(COUNTDOWN_HEIGHT).toBe(SKY_ABOVE + lastRow + 1);
   });
-  const AREA_SIZES: [number, number][] = [[130, 260], [130, 172], [2 * GLOBE_RADIUS, 172], [W, MIN_HEIGHT], [W, H], [320, 200]];
+  const AREA_SIZES: [number, number][] = [
+    [130, 260],
+    [130, 172],
+    [2 * GLOBE_RADIUS, 172],
+    [W, MIN_HEIGHT],
+    [W, H],
+    [320, 200],
+  ];
   const READINGS: PhaseReading[] = [
     ...PHASES.map(steady),
     ...BLEND_PAIRS.flatMap(([from, to]) =>
@@ -813,51 +911,62 @@ describe('sceneLayout: the countdown area', () => {
     ),
   ];
 
-  it.each(AREA_SIZES)('reserves a full-width strip near the top of a %s x %s picture, as tall as the countdown frame, and keeps the globe, the disc and every star out of it', (width, height) => {
-    expect(sceneFrame(input({ width, height })).layout.countdown).toEqual(sceneLayout(width, height, SEED).countdown);
-    for (const seed of [0, 1, 31, SEED, 0xffffffff]) {
-      const l = sceneLayout(width, height, seed);
-      const c = l.countdown;
-      const bottom = c.y + c.height;
-      // XMAS-128: the tall 130 x 260 picture moves the strip 19 rows down into its spare sky.
-      expect(c, 'countdown area').toEqual({ x: 0, y: height === 260 ? 19 : 0, width, height: COUNTDOWN_HEIGHT });
-      expect(l.globe.cy - l.globe.radius, 'globe top').toBeGreaterThanOrEqual(bottom);
-      expect(l.disc.y, 'disc top').toBeGreaterThanOrEqual(bottom);
-      expect(l.groundTop).toBeGreaterThan(bottom);
-      // Where even x = 0 overlaps the globe (the narrowest pictures) there is nothing to assert.
-      if (discClearsAt(l, 0)) expect(discClearsAt(l, l.disc.x), 'disc in the globe').toBe(true);
-      for (const s of l.stars) expect(s.y < c.y || s.y >= bottom, `seed ${seed}: star ${s.x},${s.y} in the countdown area`).toBe(true);
-    }
-  });
+  it.each(AREA_SIZES)(
+    'reserves a full-width strip near the top of a %s x %s picture, as tall as the countdown frame, and keeps the globe, the disc and every star out of it',
+    (width, height) => {
+      expect(sceneFrame(input({ width, height })).layout.countdown).toEqual(sceneLayout(width, height, SEED).countdown);
+      for (const seed of [0, 1, 31, SEED, 0xffffffff]) {
+        const l = sceneLayout(width, height, seed);
+        const c = l.countdown;
+        const bottom = c.y + c.height;
+        // XMAS-128: the tall 130 x 260 picture moves the strip 19 rows down into its spare sky.
+        expect(c, 'countdown area').toEqual({ x: 0, y: height === 260 ? 19 : 0, width, height: COUNTDOWN_HEIGHT });
+        expect(l.globe.cy - l.globe.radius, 'globe top').toBeGreaterThanOrEqual(bottom);
+        expect(l.disc.y, 'disc top').toBeGreaterThanOrEqual(bottom);
+        expect(l.groundTop).toBeGreaterThan(bottom);
+        // Where even x = 0 overlaps the globe (the narrowest pictures) there is nothing to assert.
+        if (discClearsAt(l, 0)) expect(discClearsAt(l, l.disc.x), 'disc in the globe').toBe(true);
+        for (const s of l.stars) expect(s.y < c.y || s.y >= bottom, `seed ${seed}: star ${s.x},${s.y} in the countdown area`).toBe(true);
+      }
+    },
+  );
 
-  it.each(AREA_SIZES)('gives every countdown-area pixel 4.5:1 against the countdown ink in every phase and tenth of each blend at %s x %s', (width, height) => {
-    const failures: string[] = [];
-    for (const reading of READINGS) {
-      const { ink } = skyAndInk(reading);
-      const f = sceneFrame(input({ width, height, phase: reading, seed: 31 }));
-      // Until the layout names its countdown area, check where the digits sit: the full-width top rows.
-      const c = (f.layout.countdown as SceneLayout['countdown'] | undefined) ?? { x: 0, y: 0, width, height: COUNTDOWN_HEIGHT };
-      let worst = Number.POSITIVE_INFINITY;
-      let worstSky = '';
-      for (const [x, y] of cells(c)) {
-        const sky = hexOf(at(f, x, y));
-        const ratio = contrast(sky, ink);
-        if (ratio < worst) [worst, worstSky] = [ratio, sky];
+  it.each(AREA_SIZES)(
+    'gives every countdown-area pixel 4.5:1 against the countdown ink in every phase and tenth of each blend at %s x %s',
+    (width, height) => {
+      const failures: string[] = [];
+      for (const reading of READINGS) {
+        const { ink } = skyAndInk(reading);
+        const f = sceneFrame(input({ width, height, phase: reading, seed: 31 }));
+        // Until the layout names its countdown area, check where the digits sit: the full-width top rows.
+        const c = (f.layout.countdown as SceneLayout['countdown'] | undefined) ?? { x: 0, y: 0, width, height: COUNTDOWN_HEIGHT };
+        let worst = Number.POSITIVE_INFINITY;
+        let worstSky = '';
+        for (const [x, y] of cells(c)) {
+          const sky = hexOf(at(f, x, y));
+          const ratio = contrast(sky, ink);
+          if (ratio < worst) [worst, worstSky] = [ratio, sky];
+        }
+        if (worst < MIN_CONTRAST_RATIO) {
+          failures.push(`${reading.from} -> ${reading.to} at ${reading.share}: ink ${ink} on sky ${worstSky} is ${worst.toFixed(2)}:1`);
+        }
       }
-      if (worst < MIN_CONTRAST_RATIO) {
-        failures.push(`${reading.from} -> ${reading.to} at ${reading.share}: ink ${ink} on sky ${worstSky} is ${worst.toFixed(2)}:1`);
-      }
-    }
-    expect(failures).toEqual([]);
-  });
+      expect(failures).toEqual([]);
+    },
+  );
 
   it('keeps the countdown area plain sky: one colour per row, no star, no disc', () => {
-    for (const reading of [steady('purple-night'), steady('sunset'), { from: 'frosty-morning', to: 'sunset', share: 0.5 } as PhaseReading]) {
+    for (const reading of [
+      steady('purple-night'),
+      steady('sunset'),
+      { from: 'frosty-morning', to: 'sunset', share: 0.5 } as PhaseReading,
+    ]) {
       for (const time of [T, T + 1_500, T + 4_000]) {
         const f = sceneFrame(input({ width: 130, height: 260, phase: reading, time }));
         const c = f.layout.countdown;
         for (const [x, y] of cells(c)) {
-          if (at(f, x, y) !== at(f, c.x, y)) expect.fail(`${reading.from}->${reading.to} t ${time}: countdown row ${y} is not one colour at x ${x}`);
+          if (at(f, x, y) !== at(f, c.x, y))
+            expect.fail(`${reading.from}->${reading.to} t ${time}: countdown row ${y} is not one colour at x ${x}`);
         }
       }
     }

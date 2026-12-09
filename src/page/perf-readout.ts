@@ -12,7 +12,18 @@ type CanvasKey = 'save' | 'path' | 'clip' | 'draw' | 'transform' | 'fill';
 type PhaseKey = 'inputs' | 'glass' | 'flakes' | 'shadows' | 'faces' | 'shapes-rest' | 'base' | 'other';
 
 /** What the readout shows; each value is a span with data-perf set to its key. */
-type Key = 'countdown-visible' | 'globe-ready' | 'fps-now' | 'fps-window' | 'worst-frame' | 'work' | 'fine-layer' | CanvasKey | PhaseKey | 'version' | 'window';
+type Key =
+  | 'countdown-visible'
+  | 'globe-ready'
+  | 'fps-now'
+  | 'fps-window'
+  | 'worst-frame'
+  | 'work'
+  | 'fine-layer'
+  | CanvasKey
+  | PhaseKey
+  | 'version'
+  | 'window';
 
 const ROWS: readonly [Key, string][] = [
   ['countdown-visible', 'countdown shown'],

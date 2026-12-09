@@ -5,9 +5,9 @@
 // the first frame is drawn, stops asking for frames while the tab is hidden
 // and resumes when it comes back, without replaying the time away.
 import { describe, expect, it } from 'vitest';
-import { STEP_MS } from './steps.ts';
-import { runSceneLoop, type LoopHost, type LoopScene } from './loop.ts';
+import { type LoopHost, type LoopScene, runSceneLoop } from './loop.ts';
 import type { LoopObserver } from './loop-observer.ts';
+import { STEP_MS } from './steps.ts';
 
 /** A fake page: frames fire only when the test says so. */
 class FakeHost implements LoopHost {
@@ -110,7 +110,7 @@ describe('runSceneLoop', () => {
     expect(scene.draws).toBe(hz + 1);
   });
 
-  it('runs a frame\'s steps before drawing it', () => {
+  it("runs a frame's steps before drawing it", () => {
     const { host, log } = setup();
     runSceneLoop(host, new FakeScene(log));
     host.refresh(0);
@@ -384,7 +384,7 @@ describe('runSceneLoop passing the part-step to draw', () => {
     const t0 = 2000.25;
     for (let i = 0; i <= 288; i++) host.refresh(t0 + (i * 1000) / 144);
     scene.drawn.forEach((f, i) => {
-      const expected = (((i * 1000) / 144) / STEP_MS) % 1;
+      const expected = ((i * 1000) / 144 / STEP_MS) % 1;
       const diff = Math.min(Math.abs(f - expected), 1 - Math.abs(f - expected));
       expect(diff, `frame ${i}`).toBeLessThan(1e-6);
     });

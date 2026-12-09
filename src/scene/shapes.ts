@@ -5,7 +5,7 @@
 // House or Props sheet (XMAS-21 7.2-7.4). The floor is seen from a little
 // above, so a present's top shows above its walls while a wall keeps its
 // drawn height, and the whole shape's footprint stays inside the disc.
-import { drawings, type Drawing } from '../shared/art.generated.ts';
+import { type Drawing, drawings } from '../shared/art.generated.ts';
 
 export type ShapeKind = 'house' | 'present' | 'lamp-post' | 'pine' | 'snowman';
 export type PresentDesign = 1 | 2 | 3 | 4;
@@ -277,16 +277,51 @@ function houseFaces(shape: GlobeShape, cos: number, sin: number): Placed[] {
   const chimneyNear = Math.min(...slopes.map((slope) => slope.near)) - 0.5;
   return [
     // The walls stand under the roof too: its eaves cover their tops where they overhang them.
-    ...boxWalls(['house-wall-front', 'house-wall-back', 'house-wall-right', 'house-wall-left'], x, z, halfWidth, halfDepth, height, cos, sin).map((wall) => ({ face: wall.face, near: wall.near - UNDER / 2 })),
+    ...boxWalls(
+      ['house-wall-front', 'house-wall-back', 'house-wall-right', 'house-wall-left'],
+      x,
+      z,
+      halfWidth,
+      halfDepth,
+      height,
+      cos,
+      sin,
+    ).map((wall) => ({ face: wall.face, near: wall.near - UNDER / 2 })),
     // The gable ends close the triangle between a side wall's top and the
     // slopes. They sit under the roof, whose eaves overhang them, so they are
     // laid last: the slopes always cover them where the two meet on screen,
     // whatever the turn, instead of swapping over as their middles pass.
     ...(shows(1, 0, 0, cos, sin)
-      ? [under(face('house-wall-right', [[x + halfWidth, z + halfDepth, height], [x + halfWidth, z, ridge], [x + halfWidth, z - halfDepth, height]], cos, sin))]
+      ? [
+          under(
+            face(
+              'house-wall-right',
+              [
+                [x + halfWidth, z + halfDepth, height],
+                [x + halfWidth, z, ridge],
+                [x + halfWidth, z - halfDepth, height],
+              ],
+              cos,
+              sin,
+            ),
+          ),
+        ]
       : []),
     ...(shows(-1, 0, 0, cos, sin)
-      ? [under(face('house-wall-left', [[x - halfWidth, z - halfDepth, height], [x - halfWidth, z, ridge], [x - halfWidth, z + halfDepth, height]], cos, sin))]
+      ? [
+          under(
+            face(
+              'house-wall-left',
+              [
+                [x - halfWidth, z - halfDepth, height],
+                [x - halfWidth, z, ridge],
+                [x - halfWidth, z + halfDepth, height],
+              ],
+              cos,
+              sin,
+            ),
+          ),
+        ]
       : []),
     ...slopes,
     { ...roundFace(chimney, 'house-chimney', x + 8, z, ridge - CHIMNEY_SINK, cos, sin), near: chimneyNear },
@@ -351,15 +386,61 @@ function snowmanFaces(shape: GlobeShape, cos: number, sin: number): Placed[] {
   return [
     body,
     ...(shows(0, 1, 0, cos, sin)
-      ? [face('snowman-face', [[faceX - faceHalf, z + front, faceTop], [faceX + faceHalf, z + front, faceTop], [faceX + faceHalf, z + front, faceTop - 3], [faceX - faceHalf, z + front, faceTop - 3]], cos, sin)]
+      ? [
+          face(
+            'snowman-face',
+            [
+              [faceX - faceHalf, z + front, faceTop],
+              [faceX + faceHalf, z + front, faceTop],
+              [faceX + faceHalf, z + front, faceTop - 3],
+              [faceX - faceHalf, z + front, faceTop - 3],
+            ],
+            cos,
+            sin,
+          ),
+        ]
       : []),
     // The coal buttons sit on his front only, one column wide, in the middle of the face's columns.
     ...(shows(0, 1, 0, cos, sin)
-      ? [face('snowman-buttons', [[faceX - 0.5, z + front, buttonsTop], [faceX + 0.5, z + front, buttonsTop], [faceX + 0.5, z + front, buttonsTop - buttons.height], [faceX - 0.5, z + front, buttonsTop - buttons.height]], cos, sin)]
+      ? [
+          face(
+            'snowman-buttons',
+            [
+              [faceX - 0.5, z + front, buttonsTop],
+              [faceX + 0.5, z + front, buttonsTop],
+              [faceX + 0.5, z + front, buttonsTop - buttons.height],
+              [faceX - 0.5, z + front, buttonsTop - buttons.height],
+            ],
+            cos,
+            sin,
+          ),
+        ]
       : []),
-    face('snowman-arms', [[x - armsHalf, z, height - ARMS_ROW], [x + armsHalf, z, height - ARMS_ROW], [x + armsHalf, z, height - ARMS_ROW - armsTall], [x - armsHalf, z, height - ARMS_ROW - armsTall]], cos, sin),
+    face(
+      'snowman-arms',
+      [
+        [x - armsHalf, z, height - ARMS_ROW],
+        [x + armsHalf, z, height - ARMS_ROW],
+        [x + armsHalf, z, height - ARMS_ROW - armsTall],
+        [x - armsHalf, z, height - ARMS_ROW - armsTall],
+      ],
+      cos,
+      sin,
+    ),
     // The scarf wraps his neck over the arms' roots: it always covers them.
-    over(face('snowman-scarf', [[x - scarfHalf, z, height - SCARF_ROW], [x + scarfHalf, z, height - SCARF_ROW], [x + scarfHalf, z, height - SCARF_ROW - scarfTall], [x - scarfHalf, z, height - SCARF_ROW - scarfTall]], cos, sin)),
+    over(
+      face(
+        'snowman-scarf',
+        [
+          [x - scarfHalf, z, height - SCARF_ROW],
+          [x + scarfHalf, z, height - SCARF_ROW],
+          [x + scarfHalf, z, height - SCARF_ROW - scarfTall],
+          [x - scarfHalf, z, height - SCARF_ROW - scarfTall],
+        ],
+        cos,
+        sin,
+      ),
+    ),
   ];
 }
 

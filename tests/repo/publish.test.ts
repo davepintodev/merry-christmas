@@ -4,7 +4,7 @@
 // from GitHub secrets and reach only the deploying jobs, the token
 // permissions and the concurrency rule. The preview step's own script is run
 // with bash against sample wrangler logs.
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { type SpawnSyncReturns, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -68,7 +68,9 @@ function steps(job: Job): Step[] {
 }
 
 function runText(job: Job): string {
-  return steps(job).map((s) => (typeof s.run === 'string' ? s.run : '')).join('\n');
+  return steps(job)
+    .map((s) => (typeof s.run === 'string' ? s.run : ''))
+    .join('\n');
 }
 
 /** The single job whose run steps match `re`. */
@@ -159,7 +161,9 @@ describe('AC4 a main push publishes, only when checks pass', () => {
   it('no job other than publish and preview runs wrangler', () => {
     const [pub] = publishJob();
     const [pre] = previewJob();
-    const others = Object.entries(jobs()).filter(([n, j]) => n !== pub && n !== pre && /\bwrangler\b/.test(runText(j) + JSON.stringify(j.steps ?? [])));
+    const others = Object.entries(jobs()).filter(
+      ([n, j]) => n !== pub && n !== pre && /\bwrangler\b/.test(runText(j) + JSON.stringify(j.steps ?? [])),
+    );
     expect(others.map(([n]) => n)).toEqual([]);
   });
 });
@@ -223,7 +227,10 @@ describe('AC9 the Cloudflare token lives only in GitHub secrets', () => {
     const PATTERNS: Array<[string, RegExp]> = [
       ['32-hex account id', /\b[0-9a-f]{32}\b/i],
       ['Cloudflare prefixed token', /\bcf[a-z]{2}_[A-Za-z0-9_-]{16,}/],
-      ['credential assigned a literal', /\b(CLOUDFLARE_[A-Z_]+|account_id|api_token|apiToken|accountId)\b["']?\s*[:=]\s*["']?(?!\$\{\{)[A-Za-z0-9_-]{20,}/],
+      [
+        'credential assigned a literal',
+        /\b(CLOUDFLARE_[A-Z_]+|account_id|api_token|apiToken|accountId)\b["']?\s*[:=]\s*["']?(?!\$\{\{)[A-Za-z0-9_-]{20,}/,
+      ],
     ];
     const hits: string[] = [];
     for (const f of files) {
@@ -232,7 +239,6 @@ describe('AC9 the Cloudflare token lives only in GitHub secrets', () => {
     }
     expect(hits).toEqual([]);
   });
-
 });
 
 // ---------------------------------------------------------------------------
@@ -244,8 +250,7 @@ describe('AC9 the Cloudflare token lives only in GitHub secrets', () => {
 //     stderr) and exits with wrangler's exit code; any other pnpm call exits 97;
 //   - RUNNER_TEMP (empty temp dir), GITHUB_OUTPUT and GITHUB_STEP_SUMMARY
 //     (empty temp files) set as on a CI machine. Nothing else from GitHub is set.
-const NOT_YET_EXIST =
-  'You cannot upload a new version of a Worker that does not yet exist. Please run the `deploy` command first.';
+const NOT_YET_EXIST = 'You cannot upload a new version of a Worker that does not yet exist. Please run the `deploy` command first.';
 const PREVIEW_URL = 'https://abcd1234-merry-christmas.example-sub.workers.dev';
 
 type Upload = { stdout: string; stderr?: string; exit: number };
@@ -398,7 +403,9 @@ describe('concurrency never cancels a main run', () => {
       if (cancel === undefined || cancel === false) continue;
       expect(cancel, `${where}.cancel-in-progress must not be a bare true`).not.toBe(true);
       const cond = normExpr(cancel);
-      expect(cond, where).toMatch(/^github\.ref != 'refs\/heads\/main'$|&& github\.ref != 'refs\/heads\/main'|^github\.ref != 'refs\/heads\/main' &&/);
+      expect(cond, where).toMatch(
+        /^github\.ref != 'refs\/heads\/main'$|&& github\.ref != 'refs\/heads\/main'|^github\.ref != 'refs\/heads\/main' &&/,
+      );
       expect(cond, where).not.toMatch(/\|\|/);
     }
   });

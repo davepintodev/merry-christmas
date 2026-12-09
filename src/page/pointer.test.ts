@@ -107,7 +107,7 @@ describe('attaching', () => {
 });
 
 describe('pointer down', () => {
-  it('prevents the default, captures the pointer and starts the drag in art pixels at the clock\'s time', () => {
+  it("prevents the default, captures the pointer and starts the drag in art pixels at the clock's time", () => {
     const { target, drag, now } = setup();
     now.t = 12.5;
     const event = target.fire('pointerdown', { id: 7, x: 40, y: 80 });
@@ -162,14 +162,19 @@ describe('pointer down', () => {
   it('ignores a down whose conversion to art pixels is not finite', () => {
     const target = new FakeTarget();
     const drag = new RecordingDrag();
-    attachPointer(target, drag, () => ({ x: Number.NaN, y: 0 }), () => 0);
+    attachPointer(
+      target,
+      drag,
+      () => ({ x: Number.NaN, y: 0 }),
+      () => 0,
+    );
     expect(() => target.fire('pointerdown', { id: 1, x: 1, y: 1 })).not.toThrow();
     expect(drag.calls).toEqual([]);
   });
 });
 
 describe('move, up and cancel', () => {
-  it('forwards each move in art pixels with the clock\'s time at that event', () => {
+  it("forwards each move in art pixels with the clock's time at that event", () => {
     const { target, drag, now } = setup();
     target.fire('pointerdown', { id: 1, x: 40, y: 80 });
     now.t = 5.25;
@@ -212,7 +217,12 @@ describe('move, up and cancel', () => {
   it('a lost pointer (cancel) ends the drag: later moves of that pointer turn nothing', () => {
     const drag = createDrag(0);
     const target = new FakeTarget();
-    attachPointer(target, drag, (x, y) => ({ x, y }), () => 0);
+    attachPointer(
+      target,
+      drag,
+      (x, y) => ({ x, y }),
+      () => 0,
+    );
     target.fire('pointerdown', { id: 1, x: 0, y: 0 });
     target.fire('pointercancel', { id: 1 });
     target.fire('pointermove', { id: 1, x: 50, y: 0 });
@@ -222,7 +232,12 @@ describe('move, up and cancel', () => {
   it('a hover with no button down (a mouse move before any down) turns nothing', () => {
     const drag = createDrag(0);
     const target = new FakeTarget();
-    attachPointer(target, drag, (x, y) => ({ x, y }), () => 0);
+    attachPointer(
+      target,
+      drag,
+      (x, y) => ({ x, y }),
+      () => 0,
+    );
     target.fire('pointermove', { id: 1, x: 10, y: 0 });
     target.fire('pointermove', { id: 1, x: 90, y: 40 });
     const out = drag.step(1 / 60);
@@ -239,17 +254,27 @@ describe('move, up and cancel', () => {
   it('a drag that overflows (a jump the drag model refuses) does not throw out of the listener', () => {
     const drag = createDrag(0);
     const target = new FakeTarget();
-    attachPointer(target, drag, (x, y) => ({ x, y }), () => 0);
+    attachPointer(
+      target,
+      drag,
+      (x, y) => ({ x, y }),
+      () => 0,
+    );
     target.fire('pointerdown', { id: 1, x: -1e308, y: 0 });
     expect(() => target.fire('pointermove', { id: 1, x: 1e308, y: 0 })).not.toThrow();
   });
 });
 
 describe('a second finger', () => {
-  it('does not throw and does not break the first finger\'s drag', () => {
+  it("does not throw and does not break the first finger's drag", () => {
     const drag = createDrag(0);
     const target = new FakeTarget();
-    attachPointer(target, drag, (x, y) => ({ x, y }), () => 0);
+    attachPointer(
+      target,
+      drag,
+      (x, y) => ({ x, y }),
+      () => 0,
+    );
     target.fire('pointerdown', { id: 1, x: 0, y: 0, pointerType: 'touch' });
     expect(() => target.fire('pointerdown', { id: 2, x: 200, y: 0, pointerType: 'touch' })).not.toThrow();
     target.fire('pointermove', { id: 2, x: 250, y: 90, pointerType: 'touch' });
@@ -260,10 +285,15 @@ describe('a second finger', () => {
     expect(out.turn).toBeCloseTo(-30 * 0.018, 9); // only the first finger's 30 px
   });
 
-  it('lifting the second finger first does not end the first finger\'s drag, and lifting the first does', () => {
+  it("lifting the second finger first does not end the first finger's drag, and lifting the first does", () => {
     const drag = createDrag(0);
     const target = new FakeTarget();
-    attachPointer(target, drag, (x, y) => ({ x, y }), () => 0);
+    attachPointer(
+      target,
+      drag,
+      (x, y) => ({ x, y }),
+      () => 0,
+    );
     target.fire('pointerdown', { id: 1, x: 0, y: 0 });
     target.fire('pointerdown', { id: 2, x: 100, y: 0 });
     target.fire('pointercancel', { id: 2 });
@@ -498,10 +528,13 @@ describe('which errors are swallowed', () => {
     expect(() => target.fire(type, { id: 1, x: 1, y: 1 })).toThrow(TypeError);
   });
 
-  it.each(['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const)('a RangeError from the drag on %s is swallowed', (type) => {
-    const target = attachThrowing(new RangeError('overflow'));
-    expect(() => target.fire(type, { id: 1, x: 1, y: 1 })).not.toThrow();
-  });
+  it.each(['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const)(
+    'a RangeError from the drag on %s is swallowed',
+    (type) => {
+      const target = attachThrowing(new RangeError('overflow'));
+      expect(() => target.fire(type, { id: 1, x: 1, y: 1 })).not.toThrow();
+    },
+  );
 });
 
 describe('anchoring the first move (Wallpaper Engine)', () => {
@@ -532,14 +565,17 @@ describe('anchoring the first move (Wallpaper Engine)', () => {
     expect(drag.step(0.016)).toMatchObject({ raise: 0, push: { x: 0, y: 0, z: 0 } });
   });
 
-  it.each(['pointerup', 'pointercancel', 'lostpointercapture'] as const)('a click that ends with %s leaves no press pending: buttonless hover moves turn nothing', (end) => {
-    const { target, drag, now } = anchored();
-    target.fire('pointerdown', { id: 1, x: 40, y: 80, buttons: 1 });
-    target.fire(end, { id: 1 });
-    for (const x of [200, 400, 100]) {
-      now.t += 1;
-      target.fire('pointermove', { id: 1, x, y: 80, buttons: 0 });
-    }
-    expect(drag.step(0.016)).toMatchObject({ turn: 0, raise: 0 });
-  });
+  it.each(['pointerup', 'pointercancel', 'lostpointercapture'] as const)(
+    'a click that ends with %s leaves no press pending: buttonless hover moves turn nothing',
+    (end) => {
+      const { target, drag, now } = anchored();
+      target.fire('pointerdown', { id: 1, x: 40, y: 80, buttons: 1 });
+      target.fire(end, { id: 1 });
+      for (const x of [200, 400, 100]) {
+        now.t += 1;
+        target.fire('pointermove', { id: 1, x, y: 80, buttons: 0 });
+      }
+      expect(drag.step(0.016)).toMatchObject({ turn: 0, raise: 0 });
+    },
+  );
 });

@@ -14,17 +14,18 @@ const OUT = path.join(ROOT, 'wallpaper');
 
 /** Markup a wallpaper does not use, each piece must be in the built page. */
 const DROPPED: RegExp[] = [
-  /\s*<!-- Favicon:[^]*?-->/,
+  /\s*<!-- Favicon:[\s\S]*?-->/,
   /\s*<link rel="(?:icon|apple-touch-icon)"[^>]*>/g,
-  /\s*<button id="(?:sound|pause)"[^]*?<\/button>/g,
+  /\s*<button id="(?:sound|pause)"[\s\S]*?<\/button>/g,
 ];
 
 function stripForWallpaper(html: string): string {
   // Odd entries are the inline scripts, kept whole: a string in their code can look like the markup DROPPED cuts.
-  const parts = html.split(/(<script>[^]*?<\/script>)/);
+  const parts = html.split(/(<script>[\s\S]*?<\/script>)/);
   for (const pattern of DROPPED) {
     // A build that changed this markup would ship the site's icons or buttons; failing here keeps that visible.
-    if (!parts.some((part, i) => i % 2 === 0 && new RegExp(pattern).test(part))) throw new Error(`wallpaper: the built page has no ${pattern.source}`);
+    if (!parts.some((part, i) => i % 2 === 0 && new RegExp(pattern).test(part)))
+      throw new Error(`wallpaper: the built page has no ${pattern.source}`);
     for (let i = 0; i < parts.length; i += 2) parts[i] = parts[i]!.replace(pattern, '');
   }
   return parts.join('');

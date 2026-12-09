@@ -2,7 +2,7 @@
 // renderer, the deliberate update command (`pnpm frames:update`), the check
 // `pnpm run test:unit` runs, and the loopback address `pnpm frames` serves on.
 // Pictures are PNGs written with tools/png.ts; only the update command writes them.
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { type SpawnSyncReturns, spawnSync } from 'node:child_process';
 import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,12 +10,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BASE_ROWS } from '../src/scene/base-fine.ts';
 import { sceneFrame } from '../src/scene/frame.ts';
 import { BASE_SINK } from '../src/scene/globe.ts';
-import { fineFrame } from './fine-frames.ts';
 import { drawSanta } from '../src/scene/santa.ts';
 import type { PhaseName } from '../src/shared/clock.ts';
+import { useTempDirs } from '../tests/helpers/temp.ts';
+import { fineFrame } from './fine-frames.ts';
 import { framesAddress, referenceFrames, referenceProblems, renderReference, updateReferences } from './frames.ts';
 import { decodePng, encodePng } from './png.ts';
-import { useTempDirs } from '../tests/helpers/temp.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NAMES = [
@@ -93,7 +93,13 @@ describe('referenceFrames', () => {
     const base = refByName(phase).input;
     expect(input.phase).toEqual({ from: phase, to: phase, share: 0 });
     expect(input.turn).toBeCloseTo(turn, 12);
-    expect([input.time, input.seed, input.width, input.height, input.drag]).toEqual([base.time, base.seed, base.width, base.height, base.drag]);
+    expect([input.time, input.seed, input.width, input.height, input.drag]).toEqual([
+      base.time,
+      base.seed,
+      base.width,
+      base.height,
+      base.drag,
+    ]);
   });
 
   it.each(TURNED)('draws %s differently from its turn-0 picture inside the glass and identically outside it', (name, phase) => {
@@ -107,14 +113,15 @@ describe('referenceFrames', () => {
       const y = Math.floor(i / flat.width);
       const inGlass = (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= radius ** 2;
       // The lettering wraps round the base with the turn (XMAS-68), so the base's box may change too.
-      const onBase = y >= flat.layout.groundTop - BASE_SINK && y < flat.layout.groundTop - BASE_SINK + BASE_ROWS && Math.abs(x + 0.5 - cx) <= radius;
+      const onBase =
+        y >= flat.layout.groundTop - BASE_SINK && y < flat.layout.groundTop - BASE_SINK + BASE_ROWS && Math.abs(x + 0.5 - cx) <= radius;
       if (inGlass) inside++;
       else if (!onBase) expect.fail(`${name}: pixel ${x},${y} outside the glass and base differs from ${phase}`);
     }
     expect(inside, `${name}: pixels inside the glass that differ from ${phase}`).toBeGreaterThan(50);
   });
 
-  it.each(TURNED)('shows Santa in %s: his drawing\'s colours are in the glass', (name) => {
+  it.each(TURNED)("shows Santa in %s: his drawing's colours are in the glass", (name) => {
     const ref = refByName(name);
     const frame = sceneFrame(ref.input);
     const turn = ref.input.turn ?? 0;

@@ -4,7 +4,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FILE = path.join(ROOT, 'wallpaper', 'index.html');
@@ -74,7 +74,12 @@ test('a mouse drag on the scene canvas is taken as a drag', async ({ page }) => 
   expect(await page.evaluate(() => (window as unknown as { __downs: boolean[] }).__downs)).toEqual([true]);
 });
 
-for (const [width, height] of [[1920, 1080], [2560, 1440], [3440, 1440], [5120, 1440]] as const) {
+for (const [width, height] of [
+  [1920, 1080],
+  [2560, 1440],
+  [3440, 1440],
+  [5120, 1440],
+] as const) {
   test(`at ${width}x${height} the countdown and the shake sign sit inside the viewport, off its edges`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page);

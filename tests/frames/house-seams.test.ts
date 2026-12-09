@@ -7,8 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import { sceneLayout } from '../../src/scene/frame.ts';
 import { renderDrawList, shapeDrawList } from '../../src/scene/shape-draw-list.ts';
-import type { FaceDraw } from '../../src/scene/shapes-draw.ts';
 import { globeShapes } from '../../src/scene/shapes.ts';
+import type { FaceDraw } from '../../src/scene/shapes-draw.ts';
 
 const HOUSE = globeShapes.filter((s) => s.kind === 'house');
 const LAYOUT = sceneLayout(240, 180, 3);
@@ -28,18 +28,20 @@ const same = (p: Pt, q: Pt): boolean => Math.abs(p[0] - q[0]) < 1e-6 && Math.abs
 
 /** The house faces that are whole walls (a quad drawn with a wall drawing), not the roof. */
 function walls(turn: number): FaceDraw[] {
-  return shapeDrawList(turn, HOUSE).filter((s) => s.clip === undefined && s.drawing.height === 15 && (s.drawing.width === 28 || s.drawing.width === 18));
+  return shapeDrawList(turn, HOUSE).filter(
+    (s) => s.clip === undefined && s.drawing.height === 15 && (s.drawing.width === 28 || s.drawing.width === 18),
+  );
 }
 
 function corners(s: FaceDraw): Pt[] {
   return [s.a, s.b, [s.b[0] + s.d[0] - s.a[0], s.b[1] + s.d[1] - s.a[1]], s.d];
 }
 
-function polygon(s: FaceDraw): readonly Pt[] {
+function _polygon(s: FaceDraw): readonly Pt[] {
   return s.clip ?? corners(s);
 }
 
-function inside(poly: readonly Pt[], x: number, y: number): boolean {
+function _inside(poly: readonly Pt[], x: number, y: number): boolean {
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [xi, yi] = poly[i] as Pt;
@@ -50,7 +52,7 @@ function inside(poly: readonly Pt[], x: number, y: number): boolean {
 }
 
 describe('the house at every turn: where its walls meet', () => {
-  it('shows one wall or two adjacent ones, never a lone wall away from the other\'s edge', () => {
+  it("shows one wall or two adjacent ones, never a lone wall away from the other's edge", () => {
     let pairs = 0;
     for (const turn of TURNS) {
       const w = walls(turn);
@@ -107,7 +109,7 @@ describe('the house at every turn: where its walls meet', () => {
 });
 
 describe('the house at every turn: gables stand on the walls', () => {
-  it('a gable\'s base is its side wall\'s top edge, foot to foot', () => {
+  it("a gable's base is its side wall's top edge, foot to foot", () => {
     let gables = 0;
     for (const turn of TURNS) {
       const steps = shapeDrawList(turn, HOUSE);
@@ -118,13 +120,16 @@ describe('the house at every turn: gables stand on the walls', () => {
         const wall = w.find((s) => s.drawing === gable.drawing);
         expect(wall, `gable with no side wall at turn ${turn}`).toBeDefined();
         const top = [(wall as FaceDraw).a, (wall as FaceDraw).b];
-        expect(top.some((t) => same(t, left as Pt)) && top.some((t) => same(t, right as Pt)), `gable feet are off the wall top at turn ${turn}`).toBe(true);
+        expect(
+          top.some((t) => same(t, left as Pt)) && top.some((t) => same(t, right as Pt)),
+          `gable feet are off the wall top at turn ${turn}`,
+        ).toBe(true);
       }
     }
     expect(gables).toBeGreaterThan(50);
   });
 
-  it('a gable\'s apex is the roof ridge: it lies on the roof slope\'s top edge', () => {
+  it("a gable's apex is the roof ridge: it lies on the roof slope's top edge", () => {
     for (const turn of TURNS) {
       const steps = shapeDrawList(turn, HOUSE);
       const roofs = steps.filter((s) => s.drawing.width === 30);
@@ -187,7 +192,7 @@ describe('the rendered house has no hole or crack in it', () => {
     }
   }, 60_000);
 
-  it('paints every pixel centre inside the house\'s outline, between faces too: the pixels on the line where two walls meet are painted', () => {
+  it("paints every pixel centre inside the house's outline, between faces too: the pixels on the line where two walls meet are painted", () => {
     const zoom = 4;
     const side = LAYOUT.width * zoom;
     let onEdge = 0;

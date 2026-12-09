@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { masterColours, phaseOverrides } from '../../art/colours.ts';
-import { objects, type ArtObject } from '../../art/objects.ts';
+import { type ArtObject, objects } from '../../art/objects.ts';
 import { sheets } from '../../art/sheets.ts';
 import { packSheet } from '../../tools/art.ts';
 
@@ -78,7 +78,11 @@ describe('phaseOverrides: the per-phase colour tables', () => {
 describe('the protected colours: every phase leaves the scene objects alone', () => {
   it('the protected set covers the house, pines, snowman, presents, base and Santa, each drawn with at least one colour', () => {
     const names = protectedObjects().map((o) => o.name);
-    for (const g of PROTECTED_GROUPS) expect(names.some((n) => n.startsWith(g)), g).toBe(true);
+    for (const g of PROTECTED_GROUPS)
+      expect(
+        names.some((n) => n.startsWith(g)),
+        g,
+      ).toBe(true);
     expect(names).not.toContain('lamp-post');
     expect(names).not.toContain('disc');
     const used = coloursByObject();

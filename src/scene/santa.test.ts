@@ -24,14 +24,14 @@
 //   clipped to the glass circle. Non-finite turn or time: RangeError, picture
 //   untouched (as projectShape and drawShapes do).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { drawings, type Drawing } from '../shared/art.generated.ts';
+import { colourAt, type Drawn, FILL_A, FILL_B, overPlain, solid } from '../../tests/helpers/scene.ts';
+import { createDrag, DRAG_SETTINGS } from '../page/drag.ts';
+import { type Drawing, drawings } from '../shared/art.generated.ts';
 import type { PhaseName, PhaseReading } from '../shared/clock.ts';
-import { sceneFrame, sceneLayout, type SceneLayout } from './frame.ts';
+import { type SceneLayout, sceneFrame, sceneLayout } from './frame.ts';
 import { drawGlobe } from './globe.ts';
 import { drawSanta, santaPlacement } from './santa.ts';
 import { projectPoint } from './shapes.ts';
-import { createDrag, DRAG_SETTINGS } from '../page/drag.ts';
-import { colourAt, FILL_A, FILL_B, overPlain, solid, type Drawn } from '../../tests/helpers/scene.ts';
 
 const BLOCK = 0x123456;
 const shapesMode = vi.hoisted(() => ({ block: false }));
@@ -85,14 +85,22 @@ function drawing(name: string): Drawing {
 }
 
 /** The colour of every opaque pixel of the drawing. */
-const opaque = (d: Drawing): number[] => Array.from(d.pixels, (_, i) => colourAt(d, i % d.width, Math.floor(i / d.width))).filter((c) => c >= 0);
+const opaque = (d: Drawing): number[] =>
+  Array.from(d.pixels, (_, i) => colourAt(d, i % d.width, Math.floor(i / d.width))).filter((c) => c >= 0);
 const palette = (d: Drawing): Set<number> => new Set(opaque(d));
 const opaqueCount = (d: Drawing): number => opaque(d).length;
 
 const TROT = [drawing('santa-trot-1'), drawing('santa-trot-2')] as const;
 const SANTA_COLOURS = new Set([...palette(TROT[0]), ...palette(TROT[1])]);
 
-interface Expected { x: number; y: number; depth: number; squeeze: number; mirrored: boolean; trot: 0 | 1 }
+interface Expected {
+  x: number;
+  y: number;
+  depth: number;
+  squeeze: number;
+  mirrored: boolean;
+  trot: 0 | 1;
+}
 
 /** The placement the interface asks for, worked out here from the formula. */
 function expected(turn: number, timeMs: number): Expected {
@@ -118,7 +126,12 @@ function touchedIndexes(d: Drawn): number[] {
   return Array.from(d.a.keys()).filter((i) => d.a[i] !== FILL_A || d.b[i] !== FILL_B);
 }
 
-interface Box { left: number; right: number; top: number; bottom: number }
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
 
 /** The box of the picture indexes in `list`, in picture columns and rows (inclusive). */
 function bounds(list: number[], width: number): Box {
@@ -131,12 +144,17 @@ function bounds(list: number[], width: number): Box {
 const box = (d: Drawn): Box => bounds(touchedIndexes(d), d.width);
 
 /** The painted pixels' box on a picture that was filled with FILL_A. */
-const pixelBox = (pic: Uint32Array): Box => bounds(Array.from(pic.keys()).filter((i) => pic[i] !== FILL_A), W);
+const pixelBox = (pic: Uint32Array): Box =>
+  bounds(
+    Array.from(pic.keys()).filter((i) => pic[i] !== FILL_A),
+    W,
+  );
 
 /** The largest difference in any colour channel between two pictures. */
 function maxChannelDiff(a: Uint32Array, b: Uint32Array): number {
   let worst = 0;
-  for (let i = 0; i < a.length; i++) for (const s of [16, 8, 0]) worst = Math.max(worst, Math.abs((((a[i] ?? 0) >> s) & 255) - (((b[i] ?? 0) >> s) & 255)));
+  for (let i = 0; i < a.length; i++)
+    for (const s of [16, 8, 0]) worst = Math.max(worst, Math.abs((((a[i] ?? 0) >> s) & 255) - (((b[i] ?? 0) >> s) & 255)));
   return worst;
 }
 
@@ -211,7 +229,15 @@ function inGlass(l: SceneLayout, i: number, margin: number): boolean {
 }
 
 describe('santaPlacement: where Santa flies', () => {
-  const CASES: [number, number][] = [[0, 0], [0, 1_234_567], [1.1, 500], [-2.7, 9_876], [3 * Math.PI, 42_000], [0.5, 60_000], [5.9, 13_961]];
+  const CASES: [number, number][] = [
+    [0, 0],
+    [0, 1_234_567],
+    [1.1, 500],
+    [-2.7, 9_876],
+    [3 * Math.PI, 42_000],
+    [0.5, 60_000],
+    [5.9, 13_961],
+  ];
 
   it.each(CASES)('follows the orbit formula at turn %s, time %s ms', (turn, time) => {
     const p = santaPlacement(turn, time);
@@ -262,8 +288,10 @@ describe('santaPlacement: where Santa flies', () => {
   it('never squeezes him and never lets x pass his reach: squeeze is exactly 1 and |x| <= orbit at every angle', () => {
     expect(ORBIT).toBeGreaterThan(5);
     for (let k = 0; k <= 720; k++) expect(santaPlacement((k * FULL) / 720, 1_000).squeeze, `k ${k}`).toBe(1);
-    for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2, 0.01]) expect(santaPlacement(turnFor(angle, 2_000), 2_000).squeeze, `angle ${angle}`).toBe(1);
-    for (let k = 0; k <= 1440; k++) expect(Math.abs(santaPlacement((k * FULL) / 1440, 1_000).x), `k ${k}`).toBeLessThanOrEqual(ORBIT + 1e-9);
+    for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2, 0.01])
+      expect(santaPlacement(turnFor(angle, 2_000), 2_000).squeeze, `angle ${angle}`).toBe(1);
+    for (let k = 0; k <= 1440; k++)
+      expect(Math.abs(santaPlacement((k * FULL) / 1440, 1_000).x), `k ${k}`).toBeLessThanOrEqual(ORBIT + 1e-9);
   });
 
   it('flies at a constant speed across: x is piecewise linear in the angle, the same slope everywhere between the ends', () => {
@@ -287,27 +315,31 @@ describe('santaPlacement: where Santa flies', () => {
 
   it('moves the same way for the whole of each half of the orbit and the other way for the other half', () => {
     const time = 800;
-    const dir = (a: number): number => Math.sign(santaPlacement(turnFor(a + 0.01, time), time).x - santaPlacement(turnFor(a, time), time).x);
+    const dir = (a: number): number =>
+      Math.sign(santaPlacement(turnFor(a + 0.01, time), time).x - santaPlacement(turnFor(a, time), time).x);
     const first = dir(0.05);
     expect(first).not.toBe(0);
     for (let a = 0.05; a < Math.PI - 0.05; a += 0.05) expect(dir(a), `angle ${a.toFixed(2)}`).toBe(first);
     for (let a = Math.PI + 0.05; a < FULL - 0.05; a += 0.05) expect(dir(a), `angle ${a.toFixed(2)}`).toBe(-first);
   });
 
-  it.each([0, Math.PI, FULL, -Math.PI])('turns round sharply at the end, angle %s: no easing, the speed at the end is the speed elsewhere', (end) => {
-    const time = 2_222;
-    const slope = (ORBIT * 2) / Math.PI;
-    const frame = 0.45 / 60;
-    const at = (a: number): number => santaPlacement(turnFor(a, time), time).x;
-    const peak = at(end);
-    const before = at(end - frame);
-    const after = at(end + frame);
-    expect(Math.abs(peak), 'at the end he is at full reach').toBeCloseTo(ORBIT, 9);
-    expect(Math.abs(peak) - Math.abs(before), 'one frame before: full speed').toBeCloseTo(slope * frame, 9);
-    expect(Math.abs(peak) - Math.abs(after), 'one frame after: full speed').toBeCloseTo(slope * frame, 9);
-    expect(Math.sign(before - peak), 'he is coming from the inside').toBe(-Math.sign(peak));
-    expect(Math.sign(after - peak), 'and goes back to the inside: the direction reverses within one frame').toBe(-Math.sign(peak));
-  });
+  it.each([0, Math.PI, FULL, -Math.PI])(
+    'turns round sharply at the end, angle %s: no easing, the speed at the end is the speed elsewhere',
+    (end) => {
+      const time = 2_222;
+      const slope = (ORBIT * 2) / Math.PI;
+      const frame = 0.45 / 60;
+      const at = (a: number): number => santaPlacement(turnFor(a, time), time).x;
+      const peak = at(end);
+      const before = at(end - frame);
+      const after = at(end + frame);
+      expect(Math.abs(peak), 'at the end he is at full reach').toBeCloseTo(ORBIT, 9);
+      expect(Math.abs(peak) - Math.abs(before), 'one frame before: full speed').toBeCloseTo(slope * frame, 9);
+      expect(Math.abs(peak) - Math.abs(after), 'one frame after: full speed').toBeCloseTo(slope * frame, 9);
+      expect(Math.sign(before - peak), 'he is coming from the inside').toBe(-Math.sign(peak));
+      expect(Math.sign(after - peak), 'and goes back to the inside: the direction reverses within one frame').toBe(-Math.sign(peak));
+    },
+  );
 
   it('reverses direction within one 1/60 s frame of time at the end, with the speed unchanged', () => {
     const slopeT = ((ORBIT * 2) / Math.PI) * 0.45;
@@ -336,7 +368,12 @@ describe('santaPlacement: where Santa flies', () => {
   });
 
   it('mirrors him exactly while he flies on the near side (depth > 0), flipping next to full reach at the ends of the orbit and nowhere else', () => {
-    for (const [angle, want] of [[Math.PI / 2, true], [0.1, true], [-Math.PI / 2, false], [-0.1, false]] as const) {
+    for (const [angle, want] of [
+      [Math.PI / 2, true],
+      [0.1, true],
+      [-Math.PI / 2, false],
+      [-0.1, false],
+    ] as const) {
       expect(santaPlacement(turnFor(angle, 700), 700).mirrored, `angle ${angle}`).toBe(want);
     }
     // angle 2 + turn = π exactly gives sin = 1.2e-16 in floating point; use 0 itself.
@@ -386,7 +423,6 @@ describe('santaPlacement: where Santa flies', () => {
     expect(widest + 24, 'his outer edge at the ends of the orbit').toBeGreaterThan(R - GLASS_MARGIN - 14);
   });
 
-
   it('gives the same placement for a turn, the same turn a whole turn on, and whole turns back', () => {
     for (const turn of [0, 0.4, 2.9, -0.4, -7.5, 1e6]) {
       const a = santaPlacement(turn, 4_321);
@@ -400,7 +436,11 @@ describe('santaPlacement: where Santa flies', () => {
   });
 
   it('stays finite and on the formula for a huge time and a huge turn', () => {
-    for (const [turn, time] of [[0, 1e12], [1e9, 1e12], [-1e9, 8.64e10]] as [number, number][]) {
+    for (const [turn, time] of [
+      [0, 1e12],
+      [1e9, 1e12],
+      [-1e9, 8.64e10],
+    ] as [number, number][]) {
       const p = santaPlacement(turn, time);
       const want = expected(turn, time);
       for (const v of [p.angle, p.x, p.y, p.depth, p.squeeze]) expect(Number.isFinite(v), `turn ${turn} time ${time}`).toBe(true);
@@ -412,7 +452,13 @@ describe('santaPlacement: where Santa flies', () => {
   });
 
   it('refuses a non-finite turn or time with a RangeError', () => {
-    for (const [turn, time] of [[Number.NaN, 0], [Infinity, 0], [-Infinity, 0], [0, Number.NaN], [0, Infinity]] as [number, number][]) {
+    for (const [turn, time] of [
+      [Number.NaN, 0],
+      [Infinity, 0],
+      [-Infinity, 0],
+      [0, Number.NaN],
+      [0, Infinity],
+    ] as [number, number][]) {
       expect(() => santaPlacement(turn, time), `turn ${turn} time ${time}`).toThrow(RangeError);
     }
   });
@@ -430,7 +476,12 @@ describe('the Santa drawings', () => {
 });
 
 describe('drawSanta: Santa in the picture', () => {
-  it.each([[0, 'santa-trot-1', -1], [1, 'santa-trot-2', -1], [0, 'santa-trot-1', 1], [1, 'santa-trot-2', 1]] as const)(
+  it.each([
+    [0, 'santa-trot-1', -1],
+    [1, 'santa-trot-2', -1],
+    [0, 'santa-trot-1', 1],
+    [1, 'santa-trot-2', 1],
+  ] as const)(
     'paints trot frame %s on the grid at squeeze 1 as %s, pixel for pixel, on side %s (-1 far: as drawn; 1 near: its horizontal mirror)',
     (trot, name, side) => {
       const { turn, time } = onGrid(side, trot);
@@ -456,7 +507,10 @@ describe('drawSanta: Santa in the picture', () => {
         const y = Math.floor(i / W);
         return x < left || x >= left + d.width || y < top || y >= top + d.height;
       });
-      expect(outside.map((i) => `${i % W},${Math.floor(i / W)}`), 'pixels drawn outside the drawing').toEqual([]);
+      expect(
+        outside.map((i) => `${i % W},${Math.floor(i / W)}`),
+        'pixels drawn outside the drawing',
+      ).toEqual([]);
     },
   );
 
@@ -482,12 +536,18 @@ describe('drawSanta: Santa in the picture', () => {
         expect(want.size, `${at}: reference draws something`).toBeGreaterThan(0);
         const pic = drawn(turn, time);
         const list = touchedIndexes(pic);
-        expect(list.map((i) => [i, pic.a[i] ?? 0]), at).toEqual([...want].sort((x, y) => x[0] - y[0]));
+        expect(
+          list.map((i) => [i, pic.a[i] ?? 0]),
+          at,
+        ).toEqual([...want].sort((x, y) => x[0] - y[0]));
         const b = box(pic);
         expect(b.right - b.left + 1, `${at}: columns`).toBe(opaqueColumns(trot));
         expect(b.bottom - b.top + 1, `${at}: rows`).toBeLessThanOrEqual(12);
         expect(list.length, `${at}: every opaque pixel drawn`).toBe(opaqueCount(trot));
-        expect(list.every((i) => solid(pic, i)), `${at}: crisp`).toBe(true);
+        expect(
+          list.every((i) => solid(pic, i)),
+          `${at}: crisp`,
+        ).toBe(true);
       }
     }
     for (let k = 0; k < 120; k++) {
@@ -513,7 +573,7 @@ describe('drawSanta: Santa in the picture', () => {
 
   it.each([
     ['at a fixed turn', () => 0.25, 5_000, Math.floor((ORBIT_SECONDS * 1000 + 1_000) / STEP_MS)],
-    ['under the page\'s own turn, time and turn advancing together', (time: number) => 0.5 + (time / 1000) * (FULL / 60), 0, 700],
+    ["under the page's own turn, time and turn advancing together", (time: number) => 0.5 + (time / 1000) * (FULL / 60), 0, 700],
   ] as [string, (time: number) => number, number, number][])(
     'moves in whole pixels %s: from one 1/60 s step to the next his box edges move by a pixel or two, and every pixel is his colour or the background',
     (_, turnAt, start, steps) => {
@@ -529,11 +589,14 @@ describe('drawSanta: Santa in the picture', () => {
       const LENGTH = 30;
       const firsts = Array.from({ length: WINDOWS }, (_, i) => 1 + Math.round((i * (steps - LENGTH)) / (WINDOWS - 1)));
       const angleAt = (k: number): number => 2 + turnAt(timeAt(k)) + (timeAt(k) / 1000) * 0.45;
-      const wrap = Array.from({ length: steps }, (_, k) => k + 1).find((k) => Math.floor(angleAt(k) / FULL) > Math.floor(angleAt(k - 1) / FULL));
+      const wrap = Array.from({ length: steps }, (_, k) => k + 1).find(
+        (k) => Math.floor(angleAt(k) / FULL) > Math.floor(angleAt(k - 1) / FULL),
+      );
       expect(wrap, 'the step where his angle passes 2π').toBeDefined();
       if (wrap !== undefined) {
         let nearest = 1;
-        for (let i = 1; i < WINDOWS - 1; i++) if (Math.abs((firsts[i] ?? 0) + LENGTH / 2 - wrap) < Math.abs((firsts[nearest] ?? 0) + LENGTH / 2 - wrap)) nearest = i;
+        for (let i = 1; i < WINDOWS - 1; i++)
+          if (Math.abs((firsts[i] ?? 0) + LENGTH / 2 - wrap) < Math.abs((firsts[nearest] ?? 0) + LENGTH / 2 - wrap)) nearest = i;
         firsts[nearest] = wrap - LENGTH / 2;
       }
       let worst = 0;
@@ -548,12 +611,18 @@ describe('drawSanta: Santa in the picture', () => {
           const next = paint(time);
           const a = expected(turnAt(prevTime), prevTime);
           const b = expected(turnAt(time), time);
-          for (const c of next) if (c !== FILL_A && !SANTA_COLOURS.has(c)) expect.fail(`time ${time}: a pixel that is neither his colour nor the background`);
+          for (const c of next)
+            if (c !== FILL_A && !SANTA_COLOURS.has(c)) expect.fail(`time ${time}: a pixel that is neither his colour nor the background`);
           // A trot frame change and the flip at the ends of the orbit are meant to change the drawing.
           if (a.trot === b.trot && a.mirrored === b.mirrored) {
             compared++;
             const [pb, nb] = [pixelBox(prev), pixelBox(next)];
-            const changed = Math.max(Math.abs(pb.left - nb.left), Math.abs(pb.right - nb.right), Math.abs(pb.top - nb.top), Math.abs(pb.bottom - nb.bottom));
+            const changed = Math.max(
+              Math.abs(pb.left - nb.left),
+              Math.abs(pb.right - nb.right),
+              Math.abs(pb.top - nb.top),
+              Math.abs(pb.bottom - nb.bottom),
+            );
             if (changed > worst) {
               worst = changed;
               where = `time ${prevTime.toFixed(1)} -> ${time.toFixed(1)}`;
@@ -585,7 +654,10 @@ describe('drawSanta: Santa in the picture', () => {
 
   it('keeps every pixel he paints inside the glass circle, and clips him where the glass is smaller than his orbit', () => {
     for (let k = 0; k < 60; k++) {
-      expect(touchedIndexes(drawn(k * 0.9, k * 233.1)).filter((i) => !inGlass(LAYOUT, i, 0)), `k ${k}: pixels outside the glass`).toEqual([]);
+      expect(
+        touchedIndexes(drawn(k * 0.9, k * 233.1)).filter((i) => !inGlass(LAYOUT, i, 0)),
+        `k ${k}: pixels outside the glass`,
+      ).toEqual([]);
     }
     // A glass smaller than his orbit: he must be cut at its edge, not drawn past it.
     const small: SceneLayout = { ...LAYOUT, globe: { ...LAYOUT.globe, radius: 22 } };
@@ -605,7 +677,10 @@ describe('drawSanta: Santa in the picture', () => {
       const time = k * 211.7;
       const list = touchedIndexes(drawn(turn, time, huge));
       expect(list.length, `k ${k}: nothing lost to the glass`).toBe(opaqueCount(TROT[expected(turn, time).trot]));
-      expect(list.filter((i) => !inGlass(LAYOUT, i, -GLASS_MARGIN)), `k ${k}: pixels closer than ${GLASS_MARGIN} to the glass edge`).toEqual([]);
+      expect(
+        list.filter((i) => !inGlass(LAYOUT, i, -GLASS_MARGIN)),
+        `k ${k}: pixels closer than ${GLASS_MARGIN} to the glass edge`,
+      ).toEqual([]);
     }
   });
 
@@ -618,10 +693,18 @@ describe('drawSanta: Santa in the picture', () => {
   });
 
   it('refuses a non-finite turn or time with a RangeError and leaves the picture alone', () => {
-    for (const [turn, time] of [[Number.NaN, 0], [Infinity, 100], [0, Number.NaN], [0, -Infinity]] as [number, number][]) {
+    for (const [turn, time] of [
+      [Number.NaN, 0],
+      [Infinity, 100],
+      [0, Number.NaN],
+      [0, -Infinity],
+    ] as [number, number][]) {
       const pic = new Uint32Array(W * H).fill(FILL_A);
       expect(() => drawSanta(pic, W, LAYOUT, turn, time), `turn ${turn} time ${time}`).toThrow(RangeError);
-      expect(pic.every((c) => c === FILL_A), `turn ${turn} time ${time}: picture untouched`).toBe(true);
+      expect(
+        pic.every((c) => c === FILL_A),
+        `turn ${turn} time ${time}: picture untouched`,
+      ).toBe(true);
     }
   });
 });
@@ -655,7 +738,9 @@ describe('drawGlobe: Santa in the depth order', () => {
   it('draws him over the glass: with the real shapes his box shows him, not the glass', () => {
     const back = santaAlone(TURN, BEHIND);
     const [p, q] = [globe(TURN, BEHIND), globe(TURN, FRONT)];
-    expect(back.touched.filter((i) => p[i] !== q[i]).length, 'pixels of his far-side box that show him').toBeGreaterThanOrEqual(0.5 * back.touched.length);
+    expect(back.touched.filter((i) => p[i] !== q[i]).length, 'pixels of his far-side box that show him').toBeGreaterThanOrEqual(
+      0.5 * back.touched.length,
+    );
   });
 
   it('hides him behind an opaque shape while he flies on the far side (depth <= 0)', () => {
@@ -667,7 +752,13 @@ describe('drawGlobe: Santa in the depth order', () => {
     const inBlock = (i: number): boolean => {
       const x = i % W;
       const y = Math.floor(i / W);
-      return x >= Math.round(cx - 45) && x < Math.round(cx + 45) && y >= Math.round(cy - 45) && y < Math.round(cy - 5) && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= radius - 3;
+      return (
+        x >= Math.round(cx - 45) &&
+        x < Math.round(cx + 45) &&
+        y >= Math.round(cy - 45) &&
+        y < Math.round(cy - 5) &&
+        Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= radius - 3
+      );
     };
     const covered = back.touched.filter(inBlock);
     expect(covered.length, 'his box reaches the shape').toBeGreaterThan(0);
@@ -688,12 +779,19 @@ describe('drawGlobe: Santa in the depth order', () => {
   });
 });
 
-describe('drawGlobe: Santa\'s colours and what he leaves alone', () => {
+describe("drawGlobe: Santa's colours and what he leaves alone", () => {
   it('keeps Santa in his own colours in every phase and blend: only the glass tints', () => {
-    for (const [turn, time] of [[0.3, 1_500], [2.2, 9_000], [4.9, 20_000]] as [number, number][]) {
+    for (const [turn, time] of [
+      [0.3, 1_500],
+      [2.2, 9_000],
+      [4.9, 20_000],
+    ] as [number, number][]) {
       const alone = santaAlone(turn, time);
       expect(alone.whole.size, `turn ${turn} time ${time}: wholly covered`).toBeGreaterThan(5);
-      expect([...alone.whole.values()].some((c) => SANTA_COLOURS.has(c)), 'some wholly covered pixels are his own colours').toBe(true);
+      expect(
+        [...alone.whole.values()].some((c) => SANTA_COLOURS.has(c)),
+        'some wholly covered pixels are his own colours',
+      ).toBe(true);
       for (const [name, phase] of READINGS) {
         const pic = globe(turn, time, phase);
         const kept = [...alone.whole].filter(([i, c]) => pic[i] === c).length;
@@ -707,7 +805,10 @@ describe('drawGlobe: Santa\'s colours and what he leaves alone', () => {
     for (const layout of [LAYOUT, sceneLayout(161, 172, SEED), sceneLayout(320, 180, SEED)]) {
       const [a, b] = [globe(1.7, 3_000, NIGHT, layout), globe(1.7, 8_500, NIGHT, layout)];
       const differ = Array.from(a.keys()).filter((i) => a[i] !== b[i]);
-      expect(differ.filter((i) => !inGlass(layout, i, 0)), `${layout.width}x${layout.height}: pixels outside the glass changed with the time`).toEqual([]);
+      expect(
+        differ.filter((i) => !inGlass(layout, i, 0)),
+        `${layout.width}x${layout.height}: pixels outside the glass changed with the time`,
+      ).toEqual([]);
       expect(differ.length, `${layout.width}x${layout.height}: Santa moved`).toBeGreaterThan(0);
     }
   });
@@ -726,7 +827,10 @@ describe('drawGlobe: Santa\'s colours and what he leaves alone', () => {
       const later = globe(0.5, time + 7_000);
       const alone = santaAlone(0.5, time);
       expect(alone.touched.length, `time ${time}`).toBeGreaterThan(0);
-      expect(alone.touched.some((i) => pic[i] !== later[i]), `time ${time}: Santa in the globe`).toBe(true);
+      expect(
+        alone.touched.some((i) => pic[i] !== later[i]),
+        `time ${time}: Santa in the globe`,
+      ).toBe(true);
     }
   });
 });
@@ -737,8 +841,13 @@ describe('sceneFrame: Santa at the input time', () => {
       const turn = 1.1;
       const f = sceneFrame({ time, drag: 0, phase: NIGHT, seed: SEED, width: W, height: H, turn });
       const g = globe(turn, time, NIGHT, f.layout);
-      const wrong = Array.from(g.keys()).filter((i) => inGlass(f.layout, i, -3) && f.picture[i] !== g[i]).slice(0, 8);
-      expect(wrong.map((i) => `${i % W},${Math.floor(i / W)}`), `time ${time}: glass pixels unlike drawGlobe at that time`).toEqual([]);
+      const wrong = Array.from(g.keys())
+        .filter((i) => inGlass(f.layout, i, -3) && f.picture[i] !== g[i])
+        .slice(0, 8);
+      expect(
+        wrong.map((i) => `${i % W},${Math.floor(i / W)}`),
+        `time ${time}: glass pixels unlike drawGlobe at that time`,
+      ).toEqual([]);
     }
   });
 
@@ -760,7 +869,15 @@ function turnAfterDrag(toX: number, initialTurn: number): number {
 }
 
 const screenX = (x: number, z: number, turn: number): number => projectPoint(x, z, 0, turn)[0];
-const POINTS: [number, number][] = [[0, 10], [-25, 20], [30, 5], [14, 27], [-40, 1], [10, -20], [-30, -10]];
+const POINTS: [number, number][] = [
+  [0, 10],
+  [-25, 20],
+  [30, 5],
+  [14, 27],
+  [-40, 1],
+  [10, -20],
+  [-30, -10],
+];
 /** The points on the visitor's side of the globe at `turn`: nearness x sin t + z cos t > 0 (z > 0 at turn 0). */
 function front(turn: number): [number, number][] {
   const near = POINTS.filter(([x, z]) => x * Math.sin(turn) + z * Math.cos(turn) > 1);
@@ -769,7 +886,10 @@ function front(turn: number): [number, number][] {
 }
 
 describe('the drag and the projection agree on which way is right', () => {
-  it.each([['right', 12, 1], ['left', -12, -1]] as const)('a drag to the %s moves every front surface point that way on screen, from every start turn', (_, toX, sign) => {
+  it.each([
+    ['right', 12, 1],
+    ['left', -12, -1],
+  ] as const)('a drag to the %s moves every front surface point that way on screen, from every start turn', (_, toX, sign) => {
     for (const start of [0, 1.3, -2.2, 5]) {
       const after = turnAfterDrag(toX, start);
       for (const [x, z] of front(start)) {
@@ -786,7 +906,10 @@ describe('the drag and the projection agree on which way is right', () => {
 });
 
 describe('the drag and Santa agree on which way is right', () => {
-  it.each([['right', 6, 1], ['left', -6, -1]] as const)('a drag to the %s moves Santa that way while he flies in front', (_, toX, sign) => {
+  it.each([
+    ['right', 6, 1],
+    ['left', -6, -1],
+  ] as const)('a drag to the %s moves Santa that way while he flies in front', (_, toX, sign) => {
     for (const start of [0, 0.2, -0.5]) {
       const before = santaPlacement(start, 1000);
       expect(before.depth, `turn ${start}: starts in front`).toBeGreaterThan(0.3);

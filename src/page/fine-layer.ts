@@ -22,19 +22,19 @@
 // XMAS-92b "The glass as one smooth shear on its own layer": with a glass, the glass is drawn on a canvas of its own,
 // between the scene canvas and the shapes, from its colour numbers, under the same shear as the shapes.
 import { masterColours } from '../../art/colours.ts';
-import type { Drawing } from '../shared/art.generated.ts';
+import { BASE_ROWS, BASE_WIDTH, renderBase } from '../scene/base-fine.ts';
 import type { SceneLayout } from '../scene/frame.ts';
 import type { GlassLayer } from '../scene/glass-layer.ts';
-import { BASE_ROWS, BASE_WIDTH, renderBase } from '../scene/base-fine.ts';
 import { BASE_SINK, NO_FRONT } from '../scene/globe.ts';
 import { leanBox } from '../scene/lean.ts';
-import { drawListOf, shadowDrawList, turnBodies, type SantaDraw, type ShadowStep, type TurnBodies } from '../scene/shape-draw-list.ts';
-import { SHADOW_INK, SHADOW_STRENGTH, type FaceDraw } from '../scene/shapes-draw.ts';
+import { drawListOf, type SantaDraw, type ShadowStep, shadowDrawList, type TurnBodies, turnBodies } from '../scene/shape-draw-list.ts';
 import { floorDiscRing } from '../scene/shapes.ts';
+import { type FaceDraw, SHADOW_INK, SHADOW_STRENGTH } from '../scene/shapes-draw.ts';
 import { flakeSize, type SnowStep } from '../scene/snow-draw-list.ts';
-import { freeHalves, makeHalves, sameKey, type Halves, type Layer, type ShapesKey } from './fine-layer-halves.ts';
+import type { Drawing } from '../shared/art.generated.ts';
+import { freeHalves, type Halves, type Layer, makeHalves, type ShapesKey, sameKey } from './fine-layer-halves.ts';
+import { opaqueWord, type Pixels, restoreCanvas, type Shear, saveCanvas, setShear } from './fine-layer-pixels.ts';
 import { paintSantaOver, type SantaSprite } from './fine-layer-santa.ts';
-import { opaqueWord, restoreCanvas, saveCanvas, setShear, type Pixels, type Shear } from './fine-layer-pixels.ts';
 import { blankFineTrace, type CanvasCalls, type FineTrace } from './frame-trace.ts';
 
 /** The master list's colours as numbers, so a drawing's colour number is a colour. */
@@ -291,7 +291,7 @@ function clipConvex(subject: Ring, clip: Ring): Ring {
       if (s === undefined || e === undefined) continue;
       const rs = reach(s[0], s[1]);
       const re = reach(e[0], e[1]);
-      if ((rs >= 0) !== (re >= 0)) {
+      if (rs >= 0 !== re >= 0) {
         const t = rs / (rs - re);
         out.push([s[0] + t * (e[0] - s[0]), s[1] + t * (e[1] - s[1])]);
       }
@@ -416,10 +416,13 @@ function clipsOf({ faces: steps, shapes }: TurnBodies, k: number): Clip[] {
     const sign = Math.sign(turnOf(region)) || 1;
     const sides = sidesOf(region);
     // A parallelogram's bands are its stretched edges; a gable's are its sides' bands, cut to its bitmap.
-    const bands = step.clip === undefined ? stretchBands(step, k) : sides.map((side) => {
-      const band = bandOf(side, grow, overlap);
-      return band.length < 3 ? [] : clipConvex(bitmapRingOf(step), band);
-    });
+    const bands =
+      step.clip === undefined
+        ? stretchBands(step, k)
+        : sides.map((side) => {
+            const band = bandOf(side, grow, overlap);
+            return band.length < 3 ? [] : clipConvex(bitmapRingOf(step), band);
+          });
     const rings: Ring[] = [region];
     const grown = sides.map(() => false);
     const end = ends[i] ?? i + 1;
@@ -439,7 +442,15 @@ function clipsOf({ faces: steps, shapes }: TurnBodies, k: number): Clip[] {
           const later = regions[j];
           const [jl, jt, jr, jb] = boxes[j] ?? [0, 0, 0, 0];
           // Only a later face whose box, grown by sweep, meets the band's box can push across it.
-          if (later === undefined || Math.abs(turnOf(later)) < 1e-9 || jr + sweep < left || jl - sweep > right || jb + sweep < top || jt - sweep > bottom) continue;
+          if (
+            later === undefined ||
+            Math.abs(turnOf(later)) < 1e-9 ||
+            jr + sweep < left ||
+            jl - sweep > right ||
+            jb + sweep < top ||
+            jt - sweep > bottom
+          )
+            continue;
           // Pushed back across the band, a later face spans from sweep behind its near side to its far one.
           const [near, far] = extentOf(later, side.from, side.normal);
           const [lowAlong, highAlong] = extentOf(later, side.from, side.tangent);
@@ -455,7 +466,11 @@ function clipsOf({ faces: steps, shapes }: TurnBodies, k: number): Clip[] {
       }
     }
     // Every side also reaches half a screen pixel past its edge, so an edge pixel the CPU fills is covered whole.
-    for (const { from, to, normal: [nx, ny] } of sides) {
+    for (const {
+      from,
+      to,
+      normal: [nx, ny],
+    } of sides) {
       const [ix, iy] = [-overlap * nx, -overlap * ny];
       const [ox, oy] = [half * nx, half * ny];
       const edge = clipConvex(bitmapRingOf(step), [
@@ -475,7 +490,14 @@ function clipsOf({ faces: steps, shapes }: TurnBodies, k: number): Clip[] {
  * Traces `rings` as the context's path in device pixels, under the context's current transform (the shear, in the draw): the union of the rings.
  * (XMAS-82: the rings may be a shadow's polygon as well as a face's clip.)
  */
-function tracePath(ctx: CanvasRenderingContext2D, rings: readonly (readonly (readonly [number, number])[])[], k: number, ox: number, oy: number, tally?: CanvasCalls): void {
+function tracePath(
+  ctx: CanvasRenderingContext2D,
+  rings: readonly (readonly (readonly [number, number])[])[],
+  k: number,
+  ox: number,
+  oy: number,
+  tally?: CanvasCalls,
+): void {
   const at = tally === undefined ? 0 : performance.now();
   ctx.beginPath();
   for (const ring of rings) {
@@ -510,7 +532,15 @@ function traceRings(ctx: CanvasRenderingContext2D, rings: readonly Ring[], k: nu
  * one path and are filled once, so a pixel under several shadows takes the shade once, as paintShadows' does.
  * The context's state is restored after. `trace` is the frame's, which times and counts its canvas calls (XMAS-113).
  */
-function paintShadows(ctx: CanvasRenderingContext2D, shadows: readonly ShadowStep[], k: number, ox: number, oy: number, shear: Shear, trace?: FineTrace): void {
+function paintShadows(
+  ctx: CanvasRenderingContext2D,
+  shadows: readonly ShadowStep[],
+  k: number,
+  ox: number,
+  oy: number,
+  shear: Shear,
+  trace?: FineTrace,
+): void {
   const tally = trace?.canvas;
   const at = trace === undefined ? 0 : performance.now();
   saveCanvas(ctx, tally);
@@ -518,7 +548,14 @@ function paintShadows(ctx: CanvasRenderingContext2D, shadows: readonly ShadowSte
   traceRings(ctx, [FLOOR_RING], k, ox, oy, tally);
   ctx.fillStyle = SHADOW_STYLE;
   ctx.globalAlpha = SHADOW_STRENGTH;
-  tracePath(ctx, shadows.map((shadow) => shadow.polygon), k, ox, oy, tally);
+  tracePath(
+    ctx,
+    shadows.map((shadow) => shadow.polygon),
+    k,
+    ox,
+    oy,
+    tally,
+  );
   ctx.fill();
   restoreCanvas(ctx, tally);
   // XMAS-113 phase 2: the shadows' time, whichever canvas the redraw paints them on (the lower half or the shapes).
@@ -541,16 +578,34 @@ function drawOrigin(ctx: CanvasRenderingContext2D, image: CanvasImageSource, tal
  * Called under the face's transform, so the coordinates are the bitmap's own pixels.
  * Returns the drawImage calls made on ctx (XMAS-102): one for each side grown.
  */
-function stretchEdges(ctx: CanvasRenderingContext2D, bitmap: HTMLCanvasElement, step: FaceDraw, grown: readonly boolean[], k: number): number {
+function stretchEdges(
+  ctx: CanvasRenderingContext2D,
+  bitmap: HTMLCanvasElement,
+  step: FaceDraw,
+  grown: readonly boolean[],
+  k: number,
+): number {
   const { drawing } = step;
   const { su, sv, ou, ov } = stretchOf(step, k);
   const { width: w, height: h } = drawing;
   const high = h + 2 * PAD;
   let calls = 0;
-  if (grown[0]) { ctx.drawImage(bitmap, PAD, PAD, w, 1, PAD, PAD - sv, w, sv + ov); calls += 1; }
-  if (grown[1]) { ctx.drawImage(bitmap, PAD + w - 1, 0, 1, high, PAD + w - ou, PAD - sv, su + ou, h + 2 * sv); calls += 1; }
-  if (grown[2]) { ctx.drawImage(bitmap, PAD, PAD + h - 1, w, 1, PAD, PAD + h - ov, w, sv + ov); calls += 1; }
-  if (grown[3]) { ctx.drawImage(bitmap, PAD, 0, 1, high, PAD - su, PAD - sv, su + ou, h + 2 * sv); calls += 1; }
+  if (grown[0]) {
+    ctx.drawImage(bitmap, PAD, PAD, w, 1, PAD, PAD - sv, w, sv + ov);
+    calls += 1;
+  }
+  if (grown[1]) {
+    ctx.drawImage(bitmap, PAD + w - 1, 0, 1, high, PAD + w - ou, PAD - sv, su + ou, h + 2 * sv);
+    calls += 1;
+  }
+  if (grown[2]) {
+    ctx.drawImage(bitmap, PAD, PAD + h - 1, w, 1, PAD, PAD + h - ov, w, sv + ov);
+    calls += 1;
+  }
+  if (grown[3]) {
+    ctx.drawImage(bitmap, PAD, 0, 1, high, PAD - su, PAD - sv, su + ou, h + 2 * sv);
+    calls += 1;
+  }
   return calls;
 }
 
@@ -564,7 +619,18 @@ function stretchEdges(ctx: CanvasRenderingContext2D, bitmap: HTMLCanvasElement, 
  * Santa lean together (XMAS-90). Returns the drawImage calls made on ctx (XMAS-102). `trace` is the
  * frame's: Santa's paint fills it (XMAS-107), and so do the faces' clip and draw times (XMAS-108).
  */
-function paintFaces(ctx: CanvasRenderingContext2D, list: readonly (FaceDraw | SantaDraw)[], clips: readonly Clip[], k: number, ox: number, oy: number, bitmaps: Map<Drawing, HTMLCanvasElement>, sprite: SantaSprite | null, shear: Shear, trace?: FineTrace): number {
+function paintFaces(
+  ctx: CanvasRenderingContext2D,
+  list: readonly (FaceDraw | SantaDraw)[],
+  clips: readonly Clip[],
+  k: number,
+  ox: number,
+  oy: number,
+  bitmaps: Map<Drawing, HTMLCanvasElement>,
+  sprite: SantaSprite | null,
+  shear: Shear,
+  trace?: FineTrace,
+): number {
   const at = trace === undefined ? 0 : performance.now();
   ctx.imageSmoothingEnabled = false;
   const tally = trace?.canvas;
@@ -862,7 +928,15 @@ export function makeFineLayer(main: HTMLCanvasElement): FineLayer {
         sizeTo(santa.canvas, bw * k, bh * k);
         if (santaColours === null || santaColours.length !== bw * k * bh * k) santaColours = new Uint32Array(bw * k * bh * k);
         santaPixels = pixelsFor(santa.context, bw * k, bh * k, santaPixels);
-        sprite = { canvas: santa.canvas, context: santa.context, colours: santaColours, pixels: santaPixels, layout: boxLayout, side: bw * k, zoom: k };
+        sprite = {
+          canvas: santa.canvas,
+          context: santa.context,
+          colours: santaColours,
+          pixels: santaPixels,
+          layout: boxLayout,
+          side: bw * k,
+          zoom: k,
+        };
       }
 
       // XMAS-102: the trace times each section from here, the glass first, and each section's end is where the next one starts.
@@ -883,7 +957,13 @@ export function makeFineLayer(main: HTMLCanvasElement): FineLayer {
           saveCanvas(glassContext, tally);
           setShear(glassContext, shear, undefined, tally);
           const glassAt = tally === undefined ? 0 : performance.now();
-          glassContext.drawImage(glassBitmap.canvas, (glass.left - box.left) * k, (glass.top - box.top) * k, glass.width * k, glass.height * k);
+          glassContext.drawImage(
+            glassBitmap.canvas,
+            (glass.left - box.left) * k,
+            (glass.top - box.top) * k,
+            glass.width * k,
+            glass.height * k,
+          );
           if (tally !== undefined) {
             tally.drawImages += 1;
             tally.drawImageMs += performance.now() - glassAt;
@@ -912,8 +992,15 @@ export function makeFineLayer(main: HTMLCanvasElement): FineLayer {
       // redraw, the shapes come from the two halves, below and above him, blitted with him painted between them (XMAS-108).
       const held = shapesDrawn;
       // The last redraw's inputs are the same as these: a redraw then came only from Santa, or the frame after him (XMAS-108).
-      const same = held !== null && held.turn === turn && held.k === k && held.lean === lean &&
-        held.ox === ox && held.oy === oy && held.width === bw * k && held.height === bh * k;
+      const same =
+        held !== null &&
+        held.turn === turn &&
+        held.k === k &&
+        held.lean === lean &&
+        held.ox === ox &&
+        held.oy === oy &&
+        held.width === bw * k &&
+        held.height === bh * k;
       const unchanged = same && santaTimeMs === undefined && !held.santa;
       if (!unchanged) {
         sizeTo(shapes.canvas, bw * k, bh * k);

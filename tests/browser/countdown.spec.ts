@@ -7,17 +7,17 @@
 // The canvas is read back with getImageData and sampled at the centre of each
 // art pixel, then compared with countdownFrame() from part A, so the page must
 // show exactly the frame the pretend clock (?now=) asks for.
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { type Browser, expect, type Page, test } from '@playwright/test';
 import { phaseColours } from '../../art/colours.ts';
-import { countdownFrame, type Frame } from '../../src/countdown/render.ts';
 import { skyAndInk } from '../../src/countdown/colours.ts';
+import { countdownFrame, type Frame } from '../../src/countdown/render.ts';
 import { pagePixels } from '../../src/page/pixel.ts';
 import { phaseAt, timeLeft } from '../../src/shared/clock.ts';
 
 const GOLD = phaseColours['purple-night'].ink; // '#ffe08a'
-const NIGHT_SKY = phaseColours['purple-night'].sky;
+const _NIGHT_SKY = phaseColours['purple-night'].sky;
 const RED = phaseColours['frosty-morning'].ink; // '#c8102e'
-const DAY_SKY = phaseColours['frosty-morning'].sky;
+const _DAY_SKY = phaseColours['frosty-morning'].sky;
 
 /** A local wall-clock time, as ?now= reads it. */
 function local(y: number, mo: number, d: number, h: number, mi: number, s: number): Date {
@@ -28,7 +28,10 @@ function plus(date: Date, seconds: number): Date {
   return new Date(date.getTime() + seconds * 1000);
 }
 
-interface Candidate { label: string; frame: Frame }
+interface Candidate {
+  label: string;
+  frame: Frame;
+}
 
 /** Countdown frames for `from` and the next `span` seconds, colons on and off. */
 function candidates(from: Date, span: number): Candidate[] {
@@ -46,7 +49,13 @@ function candidates(from: Date, span: number): Candidate[] {
   return out;
 }
 
-interface CanvasSize { width: number; height: number; cssWidth: number; cssHeight: number; dpr: number }
+interface CanvasSize {
+  width: number;
+  height: number;
+  cssWidth: number;
+  cssHeight: number;
+  dpr: number;
+}
 
 async function canvasSize(page: Page): Promise<CanvasSize> {
   return page.locator('canvas#countdown').evaluate((el) => {
@@ -237,7 +246,9 @@ test.describe('redraws at once (timers frozen)', () => {
   });
 });
 
-test('phase colours: gold ink on the night sky at 22:00, red ink with shadow, green labels and blue title on the day sky at 12:00', async ({ page }) => {
+test('phase colours: gold ink on the night sky at 22:00, red ink with shadow, green labels and blue title on the day sky at 12:00', async ({
+  page,
+}) => {
   for (const [now, phase] of [
     ['2026-12-01T22:00:00', phaseColours['purple-night']],
     ['2026-12-01T12:00:00', phaseColours['frosty-morning']],
@@ -412,7 +423,7 @@ for (const [now, at] of [
     const result = await page.locator('canvas#countdown').evaluate((el) => {
       const c = el as HTMLCanvasElement;
       const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-      const hex = (i: number) => '#' + [0, 1, 2].map((j) => data[i + j]!.toString(16).padStart(2, '0')).join('');
+      const hex = (i: number) => `#${[0, 1, 2].map((j) => data[i + j]!.toString(16).padStart(2, '0')).join('')}`;
       const seen = new Map<string, number>();
       for (let i = 0; i < data.length; i += 4) {
         if (data[i + 3] !== 255) continue;
@@ -420,7 +431,7 @@ for (const [now, at] of [
         seen.set(h, (seen.get(h) ?? 0) + 1);
       }
       const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(getComputedStyle(document.body).backgroundColor);
-      const body = m ? '#' + [m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, '0')).join('') : '';
+      const body = m ? `#${[m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, '0')).join('')}` : '';
       return { colours: [...seen.keys()], body };
     });
     const pair = mixes.find((mix) => mix.sky === result.body);
@@ -515,12 +526,14 @@ test('a time zone change on the device shows within a second or so', async ({ pa
   await expect.poll(() => shown(page, honolulu, GOLD), { timeout: 1500, intervals: [100] }).not.toBeNull();
 });
 
-
 // visual-reset-1: the countdown's digit size follows the picture width, not the art pixel size.
 const PHONE = { viewport: { width: 360, height: 700 }, dpr: 2 };
 const LAPTOP = { viewport: { width: 1920, height: 1130 }, dpr: 1 };
 
-for (const [name, { viewport, dpr }] of [['phone', PHONE], ['laptop', LAPTOP]] as const) {
+for (const [name, { viewport, dpr }] of [
+  ['phone', PHONE],
+  ['laptop', LAPTOP],
+] as const) {
   test.describe(`${name} ${viewport.width}x${viewport.height} at ratio ${dpr}`, () => {
     async function openAt(browser: Browser, now: string): Promise<{ page: Page; close: () => Promise<void> }> {
       const context = await browser.newContext({ deviceScaleFactor: dpr, viewport });
@@ -545,7 +558,11 @@ for (const [name, { viewport, dpr }] of [['phone', PHONE], ['laptop', LAPTOP]] a
       await close();
     });
 
-    for (const [label, now] of [['the countdown', '2026-12-01T22:00:00'], ['three-digit days', '2026-09-01T12:00:00'], ['the greeting', '2026-12-25T00:00:01']] as const) {
+    for (const [label, now] of [
+      ['the countdown', '2026-12-01T22:00:00'],
+      ['three-digit days', '2026-09-01T12:00:00'],
+      ['the greeting', '2026-12-25T00:00:01'],
+    ] as const) {
       test(`${label} leaves at least two art pixels of blank sky above its first inked row, inside the window`, async ({ browser }) => {
         const { page, close } = await openAt(browser, now);
         const { scale } = pagePixels(viewport, dpr);

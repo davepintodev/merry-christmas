@@ -2,8 +2,8 @@
 // page can draw it apart from the picture. The glass is worked out by the same steps
 // drawGlobe paints it with (globe.ts paintUprightGlass), so the two agree where it is drawn.
 import type { PhaseReading } from '../shared/clock.ts';
-import { paintUprightGlass } from './globe.ts';
 import type { SceneLayout } from './frame.ts';
+import { paintUprightGlass } from './globe.ts';
 
 /** The glass's colour numbers (0xRRGGBB, row by row from its top left) in a box of art pixels: 0 where the glass paints nothing. */
 export interface GlassLayer {

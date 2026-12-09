@@ -14,7 +14,6 @@ function feed(readings: MotionReading[], overrides: Partial<typeof settings & { 
 const at = (timeSec: number, x: number, y = 0, z = 0): MotionReading => ({ timeSec, acceleration: { x, y, z } });
 
 describe('shake model', () => {
-
   it('stirs only above the threshold, and faster the harder the shake', () => {
     expect(feed([at(0, 5), at(1, 5)]).out.raise).toBe(0);
     expect(feed([at(0, 6), at(1, 6)]).out.raise).toBe(0);

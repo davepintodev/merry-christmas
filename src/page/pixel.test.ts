@@ -6,8 +6,8 @@
 // never stretches: sky and ground just get more art pixels in a bigger window.
 import { describe, expect, it } from 'vitest';
 import { countdownFrame } from '../countdown/render.ts';
-import type { TimeLeft } from '../shared/clock.ts';
 import { GLOBE_RADIUS, MIN_HEIGHT, sceneLayout } from '../scene/frame.ts';
+import type { TimeLeft } from '../shared/clock.ts';
 import { countdownDrop, MIN_PICTURE, pagePixels, pictureLeft } from './pixel.ts';
 
 type Viewport = { width: number; height: number };
@@ -58,7 +58,12 @@ function widest(digitScale: number, tight = false): number {
 }
 
 /** XMAS-128: the digit scales largest first, a tight 3 between 3 and 2. */
-const RUNGS = [{ digitScale: 4, tight: false }, { digitScale: 3, tight: false }, { digitScale: 3, tight: true }, { digitScale: 2, tight: false }];
+const RUNGS = [
+  { digitScale: 4, tight: false },
+  { digitScale: 3, tight: false },
+  { digitScale: 3, tight: true },
+  { digitScale: 2, tight: false },
+];
 
 /** The largest rung whose widest frame leaves 4 art pixels free at each side; scale 1 at least. */
 function expectedRung(width: number): { digitScale: number; tight: boolean } {
@@ -138,11 +143,21 @@ describe('pagePixels', () => {
   });
 
   it('a window smaller than the minimum picture still gives scale 1 and the minimum picture (cropped)', () => {
-    expect(pagePixels({ width: 100, height: 90 }, 1)).toEqual({ scale: 1, width: MIN_PICTURE.width, height: MIN_PICTURE.height, ...expectedRung(MIN_PICTURE.width) });
+    expect(pagePixels({ width: 100, height: 90 }, 1)).toEqual({
+      scale: 1,
+      width: MIN_PICTURE.width,
+      height: MIN_PICTURE.height,
+      ...expectedRung(MIN_PICTURE.width),
+    });
   });
 
   it('a zero-size window (minimised, or not laid out yet) gives the minimum picture, not NaN or zero', () => {
-    expect(pagePixels({ width: 0, height: 0 }, 1)).toEqual({ scale: 1, width: MIN_PICTURE.width, height: MIN_PICTURE.height, ...expectedRung(MIN_PICTURE.width) });
+    expect(pagePixels({ width: 0, height: 0 }, 1)).toEqual({
+      scale: 1,
+      width: MIN_PICTURE.width,
+      height: MIN_PICTURE.height,
+      ...expectedRung(MIN_PICTURE.width),
+    });
   });
 
   it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('a devicePixelRatio of %s is read as 1', (dpr) => {
@@ -164,7 +179,11 @@ describe('pagePixels: scale is chosen by the globe only (visual-reset-1)', () =>
   });
 
   it('a 1920x1130 laptop at ratio 1 gets scale 6 (the height, 1130 / 172, sets it)', () => {
-    expect(pagePixels({ width: 1920, height: 1130 }, 1)).toMatchObject({ scale: 6, width: Math.ceil(1920 / 6), height: Math.ceil(1130 / 6) });
+    expect(pagePixels({ width: 1920, height: 1130 }, 1)).toMatchObject({
+      scale: 6,
+      width: Math.ceil(1920 / 6),
+      height: Math.ceil(1130 / 6),
+    });
   });
 
   it.each(CASES)('%s: scale is floor(min(across / 112, down / MIN_HEIGHT))', (_name, viewport, dpr) => {
@@ -237,7 +256,12 @@ describe('pagePixels: digitScale', () => {
   });
 
   it('is at least 1 when nothing fits: tiny, zero and nonsense windows', () => {
-    for (const viewport of [{ width: 50, height: 50 }, { width: 0, height: 0 }, { width: Number.NaN, height: Number.NaN }, { width: -5, height: 10 }]) {
+    for (const viewport of [
+      { width: 50, height: 50 },
+      { width: 0, height: 0 },
+      { width: Number.NaN, height: Number.NaN },
+      { width: -5, height: 10 },
+    ]) {
       const { digitScale } = pagePixels(viewport, 1);
       expect(Number.isInteger(digitScale)).toBe(true);
       expect(digitScale).toBeGreaterThanOrEqual(1);
@@ -246,7 +270,12 @@ describe('pagePixels: digitScale', () => {
   });
 
   it.each([1, 2, 3, 1.25, 1.5, 2.625])('at ratio %s: every size is finite and the whole picture is at least the minimum', (dpr) => {
-    for (const viewport of [{ width: 320, height: 480 }, { width: 360, height: 700 }, { width: 768, height: 1024 }, { width: 4000, height: 2000 }]) {
+    for (const viewport of [
+      { width: 320, height: 480 },
+      { width: 360, height: 700 },
+      { width: 768, height: 1024 },
+      { width: 4000, height: 2000 },
+    ]) {
       const p = pagePixels(viewport, dpr);
       expect(Number.isFinite(p.digitScale)).toBe(true);
       expect({ digitScale: p.digitScale, tight: p.tight }).toEqual(expectedRung(p.width));
@@ -263,7 +292,13 @@ describe('pagePixels: digitScale', () => {
 });
 
 describe('pictureLeft (XMAS-81: where the scene canvas and the fine layer both start)', () => {
-  const VIEWPORTS: Viewport[] = [{ width: 360, height: 700 }, { width: 1920, height: 1130 }, { width: 1366, height: 768 }, { width: 1023, height: 611 }, { width: 112, height: 400 }];
+  const VIEWPORTS: Viewport[] = [
+    { width: 360, height: 700 },
+    { width: 1920, height: 1130 },
+    { width: 1366, height: 768 },
+    { width: 1023, height: 611 },
+    { width: 112, height: 400 },
+  ];
 
   it('is a whole number of device pixels, so every art pixel is a whole number of device pixels', () => {
     for (const dpr of [1, 1.25, 1.5, 2, 2.625, 3]) {
@@ -316,8 +351,8 @@ describe('pictureLeft (XMAS-81: where the scene canvas and the fine layer both s
   });
 });
 
-describe('countdownDrop (XMAS-128: the strip moves down into a tall picture\'s spare sky)', () => {
-  it('follows the engine\'s own globe: the spare sky over the globe, less 8 rows, halved, at every height', () => {
+describe("countdownDrop (XMAS-128: the strip moves down into a tall picture's spare sky)", () => {
+  it("follows the engine's own globe: the spare sky over the globe, less 8 rows, halved, at every height", () => {
     for (const width of [112, 130]) {
       for (let height = MIN_HEIGHT; height <= 600; height++) {
         const l = sceneLayout(width, height, 1);

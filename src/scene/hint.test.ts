@@ -7,12 +7,12 @@
 // were removed with the switch off: bring them back from git history (before
 // the test cleanup) if the hint is switched on again.
 import { describe, expect, it } from 'vitest';
+import { steady } from '../../tests/helpers/phase.ts';
+import { at } from '../../tests/helpers/scene.ts';
 import { BASE_ROWS } from './base-fine.ts';
-import { MIN_HEIGHT, sceneFrame, sceneLayout, type SceneFrame, type SceneInput } from './frame.ts';
+import { MIN_HEIGHT, type SceneFrame, type SceneInput, sceneFrame, sceneLayout } from './frame.ts';
 import { BASE_SINK } from './globe.ts';
 import { HINT_ENABLED, hintText, paintHint } from './hint.ts';
-import { at } from '../../tests/helpers/scene.ts';
-import { steady } from '../../tests/helpers/phase.ts';
 
 const HINT = 'DRAG TO SPIN AND STIR';
 /** The base's rows below the horizon: its top BASE_SINK rows rise over the glass's foot. */

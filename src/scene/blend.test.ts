@@ -83,8 +83,13 @@ describe('edgeCoverage(edge, column): the share of column..column+1 left of the 
     }
   });
 
-  it('keeps a span\'s ink: the coverage between two edges, summed over columns, is the span\'s length', () => {
-    for (const [a, b] of [[2.3, 5.3], [2.3, 2.9], [7, 10], [-1.6, 1.15]] as const) {
+  it("keeps a span's ink: the coverage between two edges, summed over columns, is the span's length", () => {
+    for (const [a, b] of [
+      [2.3, 5.3],
+      [2.3, 2.9],
+      [7, 10],
+      [-1.6, 1.15],
+    ] as const) {
       let ink = 0;
       for (let column = -5; column < 15; column++) ink += edgeCoverage(b, column) - edgeCoverage(a, column);
       expect(ink).toBeCloseTo(b - a, 12);

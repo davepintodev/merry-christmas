@@ -18,15 +18,15 @@
 // The lean while dragging runs on Playwright's fake clock (as drag.spec.ts does), so a leaning picture and the upright picture of the
 // same turn can be compared: every device row of the leaning shapes is the upright row moved by a whole number of device pixels, that
 // move is one lean's smooth shear at the row's centre, and neighbouring rows' moves differ by at most a device pixel (XMAS-90).
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { masterColours } from '../../art/colours.ts';
-import { leanBox } from '../../src/scene/lean.ts';
-import { santaPlacement } from '../../src/scene/santa.ts';
-import { sceneLayout } from '../../src/scene/frame.ts';
 import { DRAG_SETTINGS } from '../../src/page/drag.ts';
 import { pagePixels } from '../../src/page/pixel.ts';
-import { shapeDrawList, renderDrawList } from '../../src/scene/shape-draw-list.ts';
-import { globeShapes, projectShape, type GlobeShape } from '../../src/scene/shapes.ts';
+import { sceneLayout } from '../../src/scene/frame.ts';
+import { leanBox } from '../../src/scene/lean.ts';
+import { santaPlacement } from '../../src/scene/santa.ts';
+import { renderDrawList, shapeDrawList } from '../../src/scene/shape-draw-list.ts';
+import { type GlobeShape, globeShapes } from '../../src/scene/shapes.ts';
 import { shapesFarFirst } from '../../src/scene/shapes-draw.ts';
 import { drawings } from '../../src/shared/art.generated.ts';
 
@@ -48,9 +48,9 @@ async function openLive(browser: Browser, viewport: Viewport, dpr: number, searc
 }
 
 /** The shapes canvas: the glass layer and the flakes behind the glass centre follow #scene (XMAS-92b, XMAS-89), the shapes come after them. */
-const SHAPES = "canvas#scene + canvas + canvas + canvas";
+const SHAPES = 'canvas#scene + canvas + canvas + canvas';
 /** The flakes in front, over the shapes and Santa: a screen pixel layer that holds nothing but those flakes (XMAS-84). */
-const FRONTS = "canvas#scene + canvas + canvas + canvas + canvas";
+const FRONTS = 'canvas#scene + canvas + canvas + canvas + canvas';
 
 async function layersReady(page: Page): Promise<void> {
   await expect(page.locator(SHAPES)).toHaveCount(1, { timeout: 10_000 });
@@ -73,12 +73,23 @@ async function sizeOf(page: Page, selector: string): Promise<{ width: number; he
 }
 
 /** Everything the layout says about where the lean box is, in CSS pixels from the scene canvas's top left. */
-function expectedBox(viewport: Viewport, dpr: number): { x: number; y: number; width: number; height: number; scale: number; artWidth: number; layout: ReturnType<typeof sceneLayout> } {
+function expectedBox(
+  viewport: Viewport,
+  dpr: number,
+): { x: number; y: number; width: number; height: number; scale: number; artWidth: number; layout: ReturnType<typeof sceneLayout> } {
   const { scale, width, height } = pagePixels(viewport, dpr);
   const layout = sceneLayout(width, height, SEED);
   const box = leanBox(width, layout);
   const css = scale / dpr;
-  return { x: box.left * css, y: box.top * css, width: (box.right - box.left + 1) * css, height: (box.bottom - box.top) * css, scale, artWidth: width, layout };
+  return {
+    x: box.left * css,
+    y: box.top * css,
+    width: (box.right - box.left + 1) * css,
+    height: (box.bottom - box.top) * css,
+    scale,
+    artWidth: width,
+    layout,
+  };
 }
 
 const VIEWPORTS: [string, Viewport, number][] = [
@@ -97,8 +108,8 @@ async function expectLinedUp(page: Page, viewport: Viewport, dpr: number): Promi
   const want = expectedBox(viewport, dpr);
   // On the lean box, where the scene canvas has it.
   // The scene canvas's own offset is a 32-bit transform, so it may be off by a hair of a device pixel.
-  expect(Math.abs(shapes.x - scene.x - want.x), 'the shapes layer\'s left on the box').toBeLessThan(0.02);
-  expect(Math.abs(shapes.y - scene.y - want.y), 'the shapes layer\'s top on the box').toBeLessThan(0.02);
+  expect(Math.abs(shapes.x - scene.x - want.x), "the shapes layer's left on the box").toBeLessThan(0.02);
+  expect(Math.abs(shapes.y - scene.y - want.y), "the shapes layer's top on the box").toBeLessThan(0.02);
   // (the browser's layout reports sizes and offsets in 1/64 CSS pixel steps)
   expect(Math.abs(shapes.width - want.width)).toBeLessThan(0.02);
   expect(Math.abs(shapes.height - want.height)).toBeLessThan(0.02);
@@ -128,7 +139,8 @@ async function shapePixelsAroundGlobe(page: Page, viewport: Viewport, dpr: numbe
     const c = el as HTMLCanvasElement;
     const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
     const points: number[] = [];
-    for (let y = 0; y < c.height; y += s) for (let x = 0; x < c.width; x += s) if ((data[(y * c.width + x) * 4 + 3] ?? 0) > 0) points.push(x, y);
+    for (let y = 0; y < c.height; y += s)
+      for (let x = 0; x < c.width; x += s) if ((data[(y * c.width + x) * 4 + 3] ?? 0) > 0) points.push(x, y);
     return points;
   }, stride);
   let farthest = 0;
@@ -154,30 +166,36 @@ test.describe('the layer lines up with the glass', () => {
       const { count, farthest } = await shapePixelsAroundGlobe(page, viewport, dpr);
       const { layout } = expectedBox(viewport, dpr);
       expect(count, 'the shapes are drawn').toBeGreaterThan(200);
-      expect(farthest, 'the farthest shape pixel from the globe\'s centre').toBeLessThanOrEqual(layout.globe.radius);
+      expect(farthest, "the farthest shape pixel from the globe's centre").toBeLessThanOrEqual(layout.globe.radius);
       await context.close();
     });
   }
 
   test('the layers keep their place through a resize and a rotation of the window', async ({ browser }) => {
     const { context, page } = await openLive(browser, { width: 800, height: 600 }, 1);
-    for (const viewport of [{ width: 1280, height: 720 }, { width: 360, height: 700 }, { width: 700, height: 360 }, { width: 801, height: 599 }, { width: 100, height: 400 }]) {
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 360, height: 700 },
+      { width: 700, height: 360 },
+      { width: 801, height: 599 },
+      { width: 100, height: 400 },
+    ]) {
       await page.setViewportSize(viewport);
       // The next frame lays the layers out for the new window.
-      await page.waitForFunction(
-        (w) => {
-          const c = document.querySelector<HTMLCanvasElement>('canvas#scene');
-          return c !== null && Math.abs(c.getBoundingClientRect().width - 0) >= 0 && window.innerWidth === w;
-        },
-        viewport.width,
-      );
+      await page.waitForFunction((w) => {
+        const c = document.querySelector<HTMLCanvasElement>('canvas#scene');
+        return c !== null && Math.abs(c.getBoundingClientRect().width - 0) >= 0 && window.innerWidth === w;
+      }, viewport.width);
       await expect
-        .poll(async () => {
-          const scene = await rect(page, 'canvas#scene');
-          const shapes = await rect(page, SHAPES);
-          const want = expectedBox(viewport, 1);
-          return Math.abs(shapes.x - scene.x - want.x) < 0.01 && Math.abs(shapes.width - want.width) < 0.01;
-        }, { timeout: 5000 })
+        .poll(
+          async () => {
+            const scene = await rect(page, 'canvas#scene');
+            const shapes = await rect(page, SHAPES);
+            const want = expectedBox(viewport, 1);
+            return Math.abs(shapes.x - scene.x - want.x) < 0.01 && Math.abs(shapes.width - want.width) < 0.01;
+          },
+          { timeout: 5000 },
+        )
         .toBe(true);
       await expectLinedUp(page, viewport, 1);
     }
@@ -187,13 +205,20 @@ test.describe('the layer lines up with the glass', () => {
   test('the shapes layer is over the scene canvas and under the countdown, and never takes the pointer', async ({ browser }) => {
     const { context, page } = await openLive(browser, { width: 800, height: 600 }, 1);
     const info = await page.evaluate(() => {
-      const order = [...document.querySelectorAll('canvas')].map((c) => c.id || (c.previousElementSibling?.id ? 'after-' + c.previousElementSibling.id : 'anon'));
+      const order = [...document.querySelectorAll('canvas')].map(
+        (c) => c.id || (c.previousElementSibling?.id ? `after-${c.previousElementSibling.id}` : 'anon'),
+      );
       const read = (sel: string) => {
         const el = document.querySelector(sel)!;
         const s = getComputedStyle(el);
         return { position: s.position, pointer: s.pointerEvents, z: s.zIndex, rendering: s.imageRendering };
       };
-      return { order, shapes: read('canvas#scene + canvas + canvas + canvas'), fronts: read('canvas#scene + canvas + canvas + canvas + canvas'), countdown: read('canvas#countdown') };
+      return {
+        order,
+        shapes: read('canvas#scene + canvas + canvas + canvas'),
+        fronts: read('canvas#scene + canvas + canvas + canvas + canvas'),
+        countdown: read('canvas#countdown'),
+      };
     });
     expect(info.order.indexOf('countdown')).toBeGreaterThanOrEqual(0);
     for (const layer of [info.shapes, info.fronts]) {
@@ -252,7 +277,9 @@ function ownWords(): number[] {
     return out;
   };
   const movable = [0xffffff, 0xaebcf0, ...coloursOf(['santa-trot-1', 'santa-trot-2'])];
-  const own = [...new Set(coloursOf(Object.keys(drawings).filter((name) => !name.startsWith('santa-'))))].filter((c) => !movable.includes(c));
+  const own = [...new Set(coloursOf(Object.keys(drawings).filter((name) => !name.startsWith('santa-'))))].filter(
+    (c) => !movable.includes(c),
+  );
   return own.map((c) => (0xff000000 | ((c & 0xff) << 16) | (c & 0xff00) | (c >> 16)) >>> 0);
 }
 
@@ -315,7 +342,8 @@ async function fitRows(page: Page, own: number[], skip: [number, number], bottom
           for (const x of lx) {
             const from = x - d;
             if (from < 1 || from >= w - 1) continue;
-            if (u[from] !== 1 && u[from] !== l[x] && u[from - 1] !== 1 && u[from - 1] !== l[x] && u[from + 1] !== 1 && u[from + 1] !== l[x]) miss++;
+            if (u[from] !== 1 && u[from] !== l[x] && u[from - 1] !== 1 && u[from - 1] !== l[x] && u[from + 1] !== 1 && u[from + 1] !== l[x])
+              miss++;
           }
           for (const x of ux) {
             const to = x + d;
@@ -341,7 +369,9 @@ async function fitRows(page: Page, own: number[], skip: [number, number], bottom
 }
 
 test.describe('the layer follows the lean while dragging', () => {
-  test('XMAS-90: leaning, every device row of the shapes is the upright row moved by a whole device pixel, by the one smooth shear, with no strip moved apart', async ({ browser }) => {
+  test('XMAS-90: leaning, every device row of the shapes is the upright row moved by a whole device pixel, by the one smooth shear, with no strip moved apart', async ({
+    browser,
+  }) => {
     const viewport = { width: 360, height: 700 };
     const dpr = 2;
     const { scale: k, width, height } = pagePixels(viewport, dpr);
@@ -385,17 +415,21 @@ test.describe('the layer follows the lean while dragging', () => {
       // ...that move is one lean's shear at the row's centre, rounded (the fit cannot tell d from d +- 1, so the shear's rounding must be among the fits)...
       const t = (r: RowFit): number => bottom - (r.y + 0.5);
       let found: number | null = null;
-      for (let lean = -0.5; lean <= 0.5 && found === null; lean += 0.0005) if (rows.every((r) => Math.round(lean * t(r)) >= r.lo && Math.round(lean * t(r)) <= r.hi)) found = lean;
+      for (let lean = -0.5; lean <= 0.5 && found === null; lean += 0.0005)
+        if (rows.every((r) => Math.round(lean * t(r)) >= r.lo && Math.round(lean * t(r)) <= r.hi)) found = lean;
       expect.soft(found, `${label}: one lean whose shear is every row's move within a device pixel`).not.toBeNull();
       expect.soft(Math.abs(found ?? 0), `${label}: it really leans`).toBeGreaterThan(0.02);
       // ...and neighbouring rows' moves differ by at most a device pixel: no strip of a drawing pixel moves apart from the rest.
-      const jumps = rows.flatMap((r, n) => (rows[n + 1]?.y === r.y + 1 && (rows[n + 1]!.lo - r.hi > 1 || r.lo - rows[n + 1]!.hi > 1) ? [`${r.y}: ${r.lo}..${r.hi} -> ${rows[n + 1]!.lo}..${rows[n + 1]!.hi}`] : []));
+      const jumps = rows.flatMap((r, n) =>
+        rows[n + 1]?.y === r.y + 1 && (rows[n + 1]!.lo - r.hi > 1 || r.lo - rows[n + 1]!.hi > 1)
+          ? [`${r.y}: ${r.lo}..${r.hi} -> ${rows[n + 1]!.lo}..${rows[n + 1]!.hi}`]
+          : [],
+      );
       expect.soft(jumps.slice(0, 8), `${label}: neighbouring rows whose moves differ by more than a device pixel`).toEqual([]);
     }
     await context.close();
   });
 });
-
 
 test.describe('the front snow shows in front of the shapes and Santa', () => {
   test('after a flick the front layer holds opaque white snow, and only fully opaque or fully clear pixels', async ({ browser }) => {
@@ -435,7 +469,7 @@ test.describe('the front snow shows in front of the shapes and Santa', () => {
   });
 });
 
-test.describe('?perf reports the layer\'s cost', () => {
+test.describe("?perf reports the layer's cost", () => {
   test('the readout has a "fine layer" row, a number of milliseconds, next to the scene draw row', async ({ browser }) => {
     const { context, page } = await openLive(browser, { width: 1280, height: 720 }, 1, '&perf');
     await expect(page.locator('#perf-readout')).toBeVisible({ timeout: 10_000 });
@@ -444,7 +478,8 @@ test.describe('?perf reports the layer\'s cost', () => {
     await expect.poll(async () => (await row.textContent()) ?? '', { timeout: 10_000 }).toMatch(/^\d+(\.\d+)? ms$/);
     await expect(page.locator('#perf-readout')).toContainText('fine layer');
     // The layer's cost is part of the scene draw's, not more than it.
-    const num = async (key: string): Promise<number> => Number(/-?\d+(?:\.\d+)?/.exec((await page.locator(`#perf-readout [data-perf="${key}"]`).textContent()) ?? '')?.[0]);
+    const num = async (key: string): Promise<number> =>
+      Number(/-?\d+(?:\.\d+)?/.exec((await page.locator(`#perf-readout [data-perf="${key}"]`).textContent()) ?? '')?.[0]);
     await expect.poll(async () => (await num('fine-layer')) <= (await num('work')) + 0.5, { timeout: 5000 }).toBe(true);
     await context.close();
   });
@@ -519,7 +554,8 @@ async function houseSeams(
       const h = c.height;
       const data = c.getContext('2d')!.getImageData(0, 0, w, h).data;
       const a = (x: number, y: number): number => (x < 0 || y < 0 || x >= w || y >= h ? 0 : (data[(y * w + x) * 4 + 3] ?? 0));
-      const cellAt = (x: number, y: number): boolean => arg.cells[(arg.top + Math.floor(y / arg.scale)) * arg.width + arg.left + Math.floor(x / arg.scale)] === 1;
+      const cellAt = (x: number, y: number): boolean =>
+        arg.cells[(arg.top + Math.floor(y / arg.scale)) * arg.width + arg.left + Math.floor(x / arg.scale)] === 1;
       let seams = 0;
       let partial = 0;
       let inside = 0;
@@ -551,7 +587,9 @@ test.describe('the faces of the house meet with no seam', () => {
     ['1920x1130 at 1x', { width: 1920, height: 1130 }, 1],
   ];
   for (const [name, viewport, dpr] of SEAM_VIEWPORTS) {
-    test(`${name}: after drags to several turn angles, no partly opaque pixel sits between opaque ones inside the house's faces`, async ({ browser }) => {
+    test(`${name}: after drags to several turn angles, no partly opaque pixel sits between opaque ones inside the house's faces`, async ({
+      browser,
+    }) => {
       // The fake clock (as the drag tests): the settling wait is jumped, not rendered frame by frame in headless software.
       const { context, page } = await boot(browser, viewport, '', dpr);
       const { scale, width, height } = pagePixels(viewport, dpr);

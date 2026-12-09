@@ -4,9 +4,10 @@
 // moves and the triangle while it is paused, both drawn in art pixels from the
 // buttons sheet, and its screen reader name follows the state. The scene does
 // the freezing (XMAS-45a); this file only toggles the pause and draws the button.
-import { drawings, type Drawing } from '../shared/art.generated.ts';
-import { PAUSE_NAME, RESUME_NAME } from '../shared/copy.ts';
+
 import { masterColours } from '../../art/colours.ts';
+import { type Drawing, drawings } from '../shared/art.generated.ts';
+import { PAUSE_NAME, RESUME_NAME } from '../shared/copy.ts';
 import type { PausableScene } from './loop.ts';
 
 /** The smallest tap area a button takes, in CSS pixels on each side. */

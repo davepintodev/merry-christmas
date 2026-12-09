@@ -7,8 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import { sceneLayout } from '../../src/scene/frame.ts';
 import { renderDrawList, shapeDrawList } from '../../src/scene/shape-draw-list.ts';
-import type { FaceDraw } from '../../src/scene/shapes-draw.ts';
 import { globeShapes } from '../../src/scene/shapes.ts';
+import type { FaceDraw } from '../../src/scene/shapes-draw.ts';
 
 type Pt = readonly [number, number];
 const DEGREES = [...Array.from({ length: 72 }, (_, k) => k * 5), 45, 135];
@@ -92,7 +92,12 @@ describe('every shape is one piece at every turn of a full 360 degrees', () => {
   });
 
   it('a corner-only touch is not a join, a shared edge and an overlap are', () => {
-    const sq = (x: number, y: number): Pt[] => [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
+    const sq = (x: number, y: number): Pt[] => [
+      [x, y],
+      [x + 1, y],
+      [x + 1, y + 1],
+      [x, y + 1],
+    ];
     expect(touch(sq(0, 0), sq(1, 1))).toBe(false);
     expect(touch(sq(0, 0), sq(1, 0))).toBe(true);
     expect(touch(sq(0, 0), sq(0.5, 0.5))).toBe(true);
@@ -100,9 +105,18 @@ describe('every shape is one piece at every turn of a full 360 degrees', () => {
   });
 
   it('the detection works: a face moved away from its shape is reported as a second piece', () => {
-    const faces = shapeDrawList(0.3, globeShapes.filter((s) => s.kind === 'house'));
+    const faces = shapeDrawList(
+      0.3,
+      globeShapes.filter((s) => s.kind === 'house'),
+    );
     const first = faces[0] as FaceDraw;
-    const away: FaceDraw = { ...first, a: [first.a[0] + 500, first.a[1]], b: [first.b[0] + 500, first.b[1]], d: [first.d[0] + 500, first.d[1]], clip: first.clip?.map(([x, y]) => [x + 500, y] as Pt) };
+    const away: FaceDraw = {
+      ...first,
+      a: [first.a[0] + 500, first.a[1]],
+      b: [first.b[0] + 500, first.b[1]],
+      d: [first.d[0] + 500, first.d[1]],
+      clip: first.clip?.map(([x, y]) => [x + 500, y] as Pt),
+    };
     expect(components([away, ...faces.slice(1)])).toBeGreaterThan(1);
   });
 
@@ -134,7 +148,9 @@ describe('no gap inside any shape: every pixel centre inside a face of it is pai
 
   function gaps(shape: (typeof globeShapes)[number], turn: number): number {
     // Transparent drawing pixels are meant to show the background, so make them opaque: what is left unpainted is a crack between faces.
-    const steps = shapeDrawList(turn, [shape]).map((s) => ({ ...s, drawing: { ...s.drawing, pixels: s.drawing.pixels.map((c) => (c === 0 ? OPAQUE : c)) } }) as FaceDraw);
+    const steps = shapeDrawList(turn, [shape]).map(
+      (s) => ({ ...s, drawing: { ...s.drawing, pixels: s.drawing.pixels.map((c) => (c === 0 ? OPAQUE : c)) } }) as FaceDraw,
+    );
     const side = LAYOUT.width * ZOOM;
     const picture = new Uint32Array(side * LAYOUT.height * ZOOM).fill(FILL);
     renderDrawList(picture, LAYOUT.width, LAYOUT, steps, ZOOM);
@@ -155,7 +171,11 @@ describe('no gap inside any shape: every pixel centre inside a face of it is pai
     return missing;
   }
 
-  it.each(globeShapes.map((s, i) => [`${s.kind} #${i}`, s] as const))('%s: no unpainted pixel inside its faces at 72 turns plus 45 and 135', (_n, shape) => {
-    for (const deg of DEGREES) expect(gaps(shape, (deg * Math.PI) / 180), `${deg} degrees: gap inside the ${shape.kind}`).toBe(0);
-  }, 60_000);
+  it.each(globeShapes.map((s, i) => [`${s.kind} #${i}`, s] as const))(
+    '%s: no unpainted pixel inside its faces at 72 turns plus 45 and 135',
+    (_n, shape) => {
+      for (const deg of DEGREES) expect(gaps(shape, (deg * Math.PI) / 180), `${deg} degrees: gap inside the ${shape.kind}`).toBe(0);
+    },
+    60_000,
+  );
 });

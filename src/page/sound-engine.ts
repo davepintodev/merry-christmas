@@ -1,7 +1,7 @@
 // XMAS-46b: the sound engine. Nothing audio exists until the first unmute(); then a wind bed and a
 // faint chime layer loop under a master gain, and update(stir, paused) schedules the stir chimes
 // that the pure model (46a) gives. Web Audio only: no file, no fetch, no day or date.
-import { masterGain, SOUND_SETTINGS, stirChimes, type Chime } from './sound-model.ts';
+import { type Chime, masterGain, SOUND_SETTINGS, stirChimes } from './sound-model.ts';
 
 export interface ParamLike {
   value: number;
@@ -147,8 +147,7 @@ function windNoise(context: SoundContext): { getChannelData(channel: number): Fl
     const gust = clamp01(0.5 + (1.5 * waves) / GUST_TOTAL);
     // A lull is where the 47 s wave and the 23.5 s wave both run high at once: rare, and deep.
     const lullWaves =
-      Math.sin((2 * Math.PI * t) / WIND_LOOP_SECONDS + lullPhases[0]) +
-      Math.sin((4 * Math.PI * t) / WIND_LOOP_SECONDS + lullPhases[1]);
+      Math.sin((2 * Math.PI * t) / WIND_LOOP_SECONDS + lullPhases[0]) + Math.sin((4 * Math.PI * t) / WIND_LOOP_SECONDS + lullPhases[1]);
     const lull = clamp01((lullWaves - 1.3) / 0.7);
     gusts[p] = gust;
     levels[p] = (WIND_FLOOR + (1 - WIND_FLOOR) * gust * gust) * (1 - LULL_DEPTH * lull);

@@ -2,14 +2,30 @@
 // must show where a leaning glass has left, differ from the sky in every phase
 // and blend, and keep the sky smooth. Measured on whole frames, no mocks.
 import { describe, expect, it } from 'vitest';
-import { backdropFor } from './backdrop.ts';
-import { CLOUD_BODY, CLOUD_LIT, CLOUD_SHADE, FAR_HILL, FAR_PINE_LIT, FAR_PINE_SHADE, MID_HILL, NEAR_HILL, PINE_LIT, PINE_SHADE } from './backdrop-codes.ts';
-import { sceneFrame, sceneLayout, type SceneInput } from './frame.ts';
-import { rowShift } from './lean.ts';
 import type { PhaseName } from '../shared/clock.ts';
+import { backdropFor } from './backdrop.ts';
+import {
+  CLOUD_BODY,
+  CLOUD_LIT,
+  CLOUD_SHADE,
+  FAR_HILL,
+  FAR_PINE_LIT,
+  FAR_PINE_SHADE,
+  MID_HILL,
+  NEAR_HILL,
+  PINE_LIT,
+  PINE_SHADE,
+} from './backdrop-codes.ts';
+import { type SceneInput, sceneFrame, sceneLayout } from './frame.ts';
+import { rowShift } from './lean.ts';
 
 const PHASES: PhaseName[] = ['dawn', 'sunset', 'purple-night', 'frosty-morning'];
-const BLENDS: [PhaseName, PhaseName, number][] = [['dawn', 'sunset', 0.5], ['sunset', 'purple-night', 0.4], ['purple-night', 'frosty-morning', 0.5], ['frosty-morning', 'dawn', 0.6]];
+const BLENDS: [PhaseName, PhaseName, number][] = [
+  ['dawn', 'sunset', 0.5],
+  ['sunset', 'purple-night', 0.4],
+  ['purple-night', 'frosty-morning', 0.5],
+  ['frosty-morning', 'dawn', 0.6],
+];
 const HILLS = [FAR_HILL, MID_HILL, NEAR_HILL];
 const PINES = [FAR_PINE_LIT, FAR_PINE_SHADE, PINE_LIT, PINE_SHADE];
 const CLOUDS = [CLOUD_LIT, CLOUD_BODY, CLOUD_SHADE];
@@ -19,31 +35,34 @@ function input(width: number, height: number, from: PhaseName, to: PhaseName, sh
 }
 
 describe('the backdrop behind a leaning glass', () => {
-  it.each([[0.5], [-0.5], [0.3]])('shows hills, pines or sky details where the leaned glass has left the upright glass (lean %f, 240 x 180)', (lean) => {
-    const base = input(240, 180, 'frosty-morning', 'frosty-morning', 0, { lean });
-    const plain = sceneFrame({ ...base, backdrop: false });
-    const full = sceneFrame(base);
-    const { globe, groundTop, countdown } = full.layout;
-    const inner = globe.radius - 0.5;
-    let notch = 0;
-    let shown = 0;
-    for (let y = countdown.height + 2; y < groundTop; y++) {
-      const shift = rowShift(lean, groundTop, y);
-      for (let x = 0; x < full.width; x++) {
-        const dx = x + 0.5 - globe.cx;
-        const dy = y + 0.5 - globe.cy;
-        if (dx * dx + dy * dy > (globe.radius + 1) ** 2) continue;
-        // Still inside the leaned glass: not the notch.
-        const from = x - shift + 0.5 - globe.cx;
-        if (Math.abs(dy) < inner && Math.abs(from) <= Math.sqrt(inner * inner - dy * dy) + 1) continue;
-        notch++;
-        if (full.picture[y * full.width + x] !== plain.picture[y * full.width + x]) shown++;
+  it.each([[0.5], [-0.5], [0.3]])(
+    'shows hills, pines or sky details where the leaned glass has left the upright glass (lean %f, 240 x 180)',
+    (lean) => {
+      const base = input(240, 180, 'frosty-morning', 'frosty-morning', 0, { lean });
+      const plain = sceneFrame({ ...base, backdrop: false });
+      const full = sceneFrame(base);
+      const { globe, groundTop, countdown } = full.layout;
+      const inner = globe.radius - 0.5;
+      let notch = 0;
+      let shown = 0;
+      for (let y = countdown.height + 2; y < groundTop; y++) {
+        const shift = rowShift(lean, groundTop, y);
+        for (let x = 0; x < full.width; x++) {
+          const dx = x + 0.5 - globe.cx;
+          const dy = y + 0.5 - globe.cy;
+          if (dx * dx + dy * dy > (globe.radius + 1) ** 2) continue;
+          // Still inside the leaned glass: not the notch.
+          const from = x - shift + 0.5 - globe.cx;
+          if (Math.abs(dy) < inner && Math.abs(from) <= Math.sqrt(inner * inner - dy * dy) + 1) continue;
+          notch++;
+          if (full.picture[y * full.width + x] !== plain.picture[y * full.width + x]) shown++;
+        }
       }
-    }
-    expect(notch).toBeGreaterThan(0);
-    // The backdrop's own pixels (hills, pines, clouds) must show in the space the glass left; today none does.
-    expect(shown).toBeGreaterThan(0);
-  });
+      expect(notch).toBeGreaterThan(0);
+      // The backdrop's own pixels (hills, pines, clouds) must show in the space the glass left; today none does.
+      expect(shown).toBeGreaterThan(0);
+    },
+  );
 
   it('keeps the backdrop outside the glass the same whatever the lean', () => {
     const upright = sceneFrame(input(240, 180, 'dawn', 'dawn', 0, { lean: 0 }));
@@ -69,7 +88,11 @@ describe('the backdrop differs from the sky behind it', () => {
     const full = sceneFrame(base);
     const { codes } = backdropFor(full.layout);
     const { groundTop } = full.layout;
-    for (const [label, set] of [['hill', HILLS], ['pine', PINES], ['cloud', CLOUDS]] as const) {
+    for (const [label, set] of [
+      ['hill', HILLS],
+      ['pine', PINES],
+      ['cloud', CLOUDS],
+    ] as const) {
       let seen = 0;
       for (let y = 0; y < groundTop; y++) {
         for (let x = 0; x < 320; x++) {
@@ -114,7 +137,9 @@ describe('the sky with the backdrop on', () => {
         if (!open(x, y) || !open(x, y - 1)) continue;
         for (const s of [0, 8, 16]) {
           const step = Math.abs(channel(plain.picture[y * 320 + x] ?? 0, s) - channel(plain.picture[(y - 1) * 320 + x] ?? 0, s));
-          expect(Math.abs(channel(full.picture[y * 320 + x] ?? 0, s) - channel(full.picture[(y - 1) * 320 + x] ?? 0, s))).toBeLessThanOrEqual(step);
+          expect(
+            Math.abs(channel(full.picture[y * 320 + x] ?? 0, s) - channel(full.picture[(y - 1) * 320 + x] ?? 0, s)),
+          ).toBeLessThanOrEqual(step);
         }
       }
     }
@@ -154,12 +179,21 @@ describe('the sky with the backdrop on', () => {
     }
   });
 
-  it.each([[112, 172], [240, 180], [320, 200], [600, 400], [900, 600]])('has hills and pines above the horizon in every phase at %i x %i', (width, height) => {
+  it.each([
+    [112, 172],
+    [240, 180],
+    [320, 200],
+    [600, 400],
+    [900, 600],
+  ])('has hills and pines above the horizon in every phase at %i x %i', (width, height) => {
     for (const phase of PHASES) {
       const plain = sceneFrame(input(width, height, phase, phase, 0, { backdrop: false }));
       const full = sceneFrame(input(width, height, phase, phase, 0));
       const { codes } = backdropFor(full.layout);
-      for (const [label, set] of [['hill', HILLS], ['pine', PINES]] as const) {
+      for (const [label, set] of [
+        ['hill', HILLS],
+        ['pine', PINES],
+      ] as const) {
         let shown = 0;
         for (let y = full.layout.groundTop - 40; y < full.layout.groundTop; y++) {
           for (let x = 0; x < width; x++) {

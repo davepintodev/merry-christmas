@@ -1,7 +1,7 @@
 // Small scene helpers shared by the scene tests: reading a picture, master colours as numbers and drawing over two plain backgrounds.
 import { masterColours } from '../../art/colours.ts';
-import type { Drawing } from '../../src/shared/art.generated.ts';
 import type { SceneFrame, SceneLayout } from '../../src/scene/frame.ts';
+import type { Drawing } from '../../src/shared/art.generated.ts';
 
 /** The colour at (x, y) in a frame's picture, or -1 outside it. */
 export function at(f: SceneFrame, x: number, y: number): number {
@@ -24,7 +24,12 @@ export const FILL_A = 0x010203;
 export const FILL_B = 0xfdfcfb;
 
 /** One drawing over each plain background. */
-export interface Drawn { a: Uint32Array; b: Uint32Array; layout: SceneLayout; width: number }
+export interface Drawn {
+  a: Uint32Array;
+  b: Uint32Array;
+  layout: SceneLayout;
+  width: number;
+}
 
 /** Runs `draw` once over a picture filled with FILL_A and once over one filled with FILL_B. */
 export function overPlain(layout: SceneLayout, draw: (pic: Uint32Array, width: number) => void): Drawn {

@@ -6,7 +6,7 @@
 // pixels, one canvas pixel each, and the CSS size scales it to `scale` device pixels an art pixel, as the pause button.
 import { sceneLayout } from '../scene/frame.ts';
 import type { BunnySpot } from '../scene/scenery.ts';
-import { SHAKE_TEXT, signInks, signPicture, signPlace, type SignPlace } from '../scene/shake-sign.ts';
+import { SHAKE_TEXT, type SignPlace, signInks, signPicture, signPlace } from '../scene/shake-sign.ts';
 import type { PhaseReading } from '../shared/clock.ts';
 import { buttonBox, EDGE, pauseDrawing, TAP_MIN } from './pause-button.ts';
 import type { ShakeAccess } from './shake-access.ts';

@@ -4,8 +4,9 @@
 // outside snow is made again only when the picture's size changes. Either snow
 // switches to Christmas Day or back only when the day changes. A pure module: no
 // clock, no Math.random, and every step is one 1/60 s step of each snow.
-import { createGlobeSnow, setChristmasDay, stepGlobeSnow, type GlobeSnow } from '../scene/snow.ts';
-import { createOutsideSnow, setOutsideChristmasDay, stepOutsideSnow, type OutsideSnow } from '../scene/outside-snow.ts';
+
+import { createOutsideSnow, type OutsideSnow, setOutsideChristmasDay, stepOutsideSnow } from '../scene/outside-snow.ts';
+import { createGlobeSnow, type GlobeSnow, setChristmasDay, stepGlobeSnow } from '../scene/snow.ts';
 
 export interface SnowRuntime {
   step(input: {

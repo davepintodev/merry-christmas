@@ -11,17 +11,17 @@
 // a scaling transform) is only logged, so the shapes canvas's "ink" is Santa alone.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { masterColours } from '../../art/colours.ts';
+import { IDENTITY, type Matrix, type Point, through } from '../../tests/helpers/matrix.ts';
 import { sceneLayout } from '../scene/frame.ts';
 import { NO_FRONT } from '../scene/globe.ts';
 import { leanBox } from '../scene/lean.ts';
-import { renderDrawList, shapeDrawList, type DrawStep, type SantaDraw } from '../scene/shape-draw-list.ts';
+import { type DrawStep, renderDrawList, type SantaDraw, shapeDrawList } from '../scene/shape-draw-list.ts';
 import { globeShapes } from '../scene/shapes.ts';
 import type { FaceDraw } from '../scene/shapes-draw.ts';
 import { flakeSize, type SnowStep } from '../scene/snow-draw-list.ts';
-import { makeFineLayer, type FineFrame, type FineSite } from './fine-layer.ts';
-import { blankFineTrace, type FineTrace } from './frame-trace.ts';
+import { type FineFrame, type FineSite, makeFineLayer } from './fine-layer.ts';
 import { paintSantaOver } from './fine-layer-santa.ts';
-import { IDENTITY, through, type Matrix, type Point } from '../../tests/helpers/matrix.ts';
+import { blankFineTrace, type FineTrace } from './frame-trace.ts';
 
 const W = 240;
 const H = 180;
@@ -57,7 +57,11 @@ function wordOfStyle(style: string): number {
     const hex = style.length === 4 ? [...style.slice(1)].map((c) => c + c).join('') : style.slice(1, 7);
     return (0xff000000 | Number.parseInt(hex, 16)) >>> 0;
   }
-  const n = /rgba?\(([^)]*)\)/.exec(style)?.[1]?.split(',').map((s) => Number.parseFloat(s)) ?? [];
+  const n =
+    /rgba?\(([^)]*)\)/
+      .exec(style)?.[1]
+      ?.split(',')
+      .map((s) => Number.parseFloat(s)) ?? [];
   if ((n[3] ?? 1) === 0) return 0;
   return (0xff000000 | ((n[0] ?? 0) << 16) | ((n[1] ?? 0) << 8) | (n[2] ?? 0)) >>> 0;
 }
@@ -70,14 +74,30 @@ class FakeStyle {
   get cssText(): string {
     return this.values.get('cssText') ?? '';
   }
-  get left(): string { return this.values.get('left') ?? ''; }
-  set left(v: string) { this.values.set('left', v); }
-  get top(): string { return this.values.get('top') ?? ''; }
-  set top(v: string) { this.values.set('top', v); }
-  get width(): string { return this.values.get('width') ?? ''; }
-  set width(v: string) { this.values.set('width', v); }
-  get height(): string { return this.values.get('height') ?? ''; }
-  set height(v: string) { this.values.set('height', v); }
+  get left(): string {
+    return this.values.get('left') ?? '';
+  }
+  set left(v: string) {
+    this.values.set('left', v);
+  }
+  get top(): string {
+    return this.values.get('top') ?? '';
+  }
+  set top(v: string) {
+    this.values.set('top', v);
+  }
+  get width(): string {
+    return this.values.get('width') ?? '';
+  }
+  set width(v: string) {
+    this.values.set('width', v);
+  }
+  get height(): string {
+    return this.values.get('height') ?? '';
+  }
+  set height(v: string) {
+    this.values.set('height', v);
+  }
 }
 
 class FakeContext {
@@ -134,18 +154,23 @@ class FakeContext {
     this.clipPolys.push([...this.path]);
   }
   private open(x: number, y: number): boolean {
-    return x >= 0 && y >= 0 && x < this.canvas.width && y < this.canvas.height && this.clipPolys.every((poly) => inside(poly, x + 0.5, y + 0.5));
+    return (
+      x >= 0 && y >= 0 && x < this.canvas.width && y < this.canvas.height && this.clipPolys.every((poly) => inside(poly, x + 0.5, y + 0.5))
+    );
   }
   clearRect(x: number, y: number, w: number, h: number): void {
     const ink = this.canvas.ink();
     for (let py = Math.max(0, Math.round(y)); py < Math.min(this.canvas.height, Math.round(y + h)); py++) {
-      for (let px = Math.max(0, Math.round(x)); px < Math.min(this.canvas.width, Math.round(x + w)); px++) ink[py * this.canvas.width + px] = 0;
+      for (let px = Math.max(0, Math.round(x)); px < Math.min(this.canvas.width, Math.round(x + w)); px++)
+        ink[py * this.canvas.width + px] = 0;
     }
   }
   fillRect(x: number, y: number, w: number, h: number): void {
     const [x0, y0] = through(this.matrix, x, y);
     const [x1, y1] = through(this.matrix, x + w, y + h);
-    this.paint(Math.round(Math.min(x0, x1)), Math.round(Math.min(y0, y1)), Math.round(Math.max(x0, x1)), Math.round(Math.max(y0, y1)), () => wordOfStyle(this.fillStyle));
+    this.paint(Math.round(Math.min(x0, x1)), Math.round(Math.min(y0, y1)), Math.round(Math.max(x0, x1)), Math.round(Math.max(y0, y1)), () =>
+      wordOfStyle(this.fillStyle),
+    );
   }
   /** Writes `word(px, py)` (0 skips) over the device rectangle, where the clips are open; logs one ink op if any pixel was written. */
   private paint(x0: number, y0: number, x1: number, y1: number, word: (px: number, py: number) => number, args: number[] = []): void {
@@ -168,18 +193,29 @@ class FakeContext {
       return;
     }
     const [sx, sy, sw, sh, dx, dy, dw, dh] =
-      args.length === 8 ? args : args.length === 4 ? [0, 0, source.width, source.height, ...args] : [0, 0, source.width, source.height, args[0], args[1], source.width, source.height];
+      args.length === 8
+        ? args
+        : args.length === 4
+          ? [0, 0, source.width, source.height, ...args]
+          : [0, 0, source.width, source.height, args[0], args[1], source.width, source.height];
     if ([sx, sy, sw, sh, dx, dy, dw, dh].some((v) => v === undefined)) throw new Error('drawImage with odd arguments');
     const [ex = 0, ey = 0] = [this.matrix[4], this.matrix[5]];
     const from = source.ink();
     const x0 = Math.round((dx as number) + ex);
     const y0 = Math.round((dy as number) + ey);
-    this.paint(x0, y0, x0 + Math.round(dw as number), y0 + Math.round(dh as number), (px, py) => {
-      const u = Math.floor((sx as number) + ((px - x0 + 0.5) * (sw as number)) / (dw as number));
-      const v = Math.floor((sy as number) + ((py - y0 + 0.5) * (sh as number)) / (dh as number));
-      if (u < 0 || v < 0 || u >= source.width || v >= source.height) return 0;
-      return from[v * source.width + u] ?? 0;
-    }, args);
+    this.paint(
+      x0,
+      y0,
+      x0 + Math.round(dw as number),
+      y0 + Math.round(dh as number),
+      (px, py) => {
+        const u = Math.floor((sx as number) + ((px - x0 + 0.5) * (sw as number)) / (dw as number));
+        const v = Math.floor((sy as number) + ((py - y0 + 0.5) * (sh as number)) / (dh as number));
+        if (u < 0 || v < 0 || u >= source.width || v >= source.height) return 0;
+        return from[v * source.width + u] ?? 0;
+      },
+      args,
+    );
   }
   createImageData(width: number, height: number): { data: Uint8ClampedArray; width: number; height: number } {
     return { data: new Uint8ClampedArray(width * height * 4), width, height };
@@ -195,7 +231,8 @@ class FakeContext {
         if (px < 0 || py < 0 || px >= this.canvas.width || py >= this.canvas.height) continue;
         const i = (y * image.width + x) * 4;
         const alpha = image.data[i + 3] ?? 0;
-        const word = alpha === 0 ? 0 : (0xff000000 | ((image.data[i] ?? 0) << 16) | ((image.data[i + 1] ?? 0) << 8) | (image.data[i + 2] ?? 0)) >>> 0;
+        const word =
+          alpha === 0 ? 0 : (0xff000000 | ((image.data[i] ?? 0) << 16) | ((image.data[i + 1] ?? 0) << 8) | (image.data[i + 2] ?? 0)) >>> 0;
         ink[py * this.canvas.width + px] = word;
         if (word !== 0) wrote++;
       }
@@ -211,10 +248,20 @@ class FakeCanvas {
   private pixels: Uint32Array | null = null;
   private context: FakeContext | null = null;
   constructor(readonly page: FakeDocument) {}
-  get width(): number { return this.w; }
-  set width(v: number) { this.w = v; this.pixels = null; }
-  get height(): number { return this.h; }
-  set height(v: number) { this.h = v; this.pixels = null; }
+  get width(): number {
+    return this.w;
+  }
+  set width(v: number) {
+    this.w = v;
+    this.pixels = null;
+  }
+  get height(): number {
+    return this.h;
+  }
+  set height(v: number) {
+    this.h = v;
+    this.pixels = null;
+  }
   /** What non-face drawing left, as opaque words (0 for clear); a size change clears it. */
   ink(): Uint32Array {
     this.pixels ??= new Uint32Array(this.w * this.h);
@@ -407,9 +454,15 @@ describe('the fine layer paints Santa as the CPU renderer does', () => {
     const behind = page.order[page.order.indexOf(main) + 1] as FakeCanvas;
     const onShapes = page.ops.filter((o) => o.canvas === shapes);
     const onBehind = page.ops.filter((o) => o.canvas === behind);
-    expect(onBehind.some((o) => o.kind === 'ink'), 'the flakes behind are on their own canvas').toBe(true);
+    expect(
+      onBehind.some((o) => o.kind === 'ink'),
+      'the flakes behind are on their own canvas',
+    ).toBe(true);
     expect(onBehind.every((o) => o.kind === 'ink')).toBe(true);
-    expect(onShapes.some((o) => o.kind === 'face'), 'faces are on the shapes canvas').toBe(true);
+    expect(
+      onShapes.some((o) => o.kind === 'face'),
+      'faces are on the shapes canvas',
+    ).toBe(true);
     expect(onShapes.filter((o) => o.kind === 'ink').length, 'Santa follows the faces').toBeGreaterThanOrEqual(1);
     expect(page.ops.filter((o) => o.canvas === fronts).every((o) => o.kind === 'ink')).toBe(true);
     const lastOnShapes = Math.max(...onShapes.map((o) => o.seq));
@@ -429,7 +482,7 @@ describe('the fine layer orders Santa among the faces by the draw list', () => {
   }
 
   /** The first (turn, time) in a search whose Santa has at least `min` and at most `max` faces before him (max as a share of all faces, when fractional), or undefined. */
-  function find(pick: (s: { before: number; faces: number }) => boolean): [number, number] | undefined {
+  function _find(pick: (s: { before: number; faces: number }) => boolean): [number, number] | undefined {
     for (let turn = 0.1; turn < 6.3; turn += 0.37) {
       for (let time = 0; time < 40_000; time += 700) {
         if (pick(slot(turn, time))) return [turn, time];
@@ -444,7 +497,11 @@ describe('the fine layer orders Santa among the faces by the draw list', () => {
     (globalThis as { document?: unknown }).document = page;
     const { shapes } = drawOnce(3, { turn, santaTimeMs: time });
     const steps = shapeDrawList(turn, globeShapes, time).filter((s): s is FaceDraw => !('sprite' in s));
-    return { faces: page.ops.filter((o) => o.canvas === shapes && o.kind === 'face'), ink: page.ops.filter((o) => o.canvas === shapes && o.kind === 'ink'), steps };
+    return {
+      faces: page.ops.filter((o) => o.canvas === shapes && o.kind === 'face'),
+      ink: page.ops.filter((o) => o.canvas === shapes && o.kind === 'ink'),
+      steps,
+    };
   }
 
   /**
@@ -461,7 +518,12 @@ describe('the fine layer orders Santa among the faces by the draw list', () => {
       faces
         .filter((o) => {
           const { a, b, d, drawing } = step;
-          const [ax, ay, bx, by] = [(b[0] - a[0]) / drawing.width, (b[1] - a[1]) / drawing.width, (d[0] - a[0]) / drawing.height, (d[1] - a[1]) / drawing.height];
+          const [ax, ay, bx, by] = [
+            (b[0] - a[0]) / drawing.width,
+            (b[1] - a[1]) / drawing.width,
+            (d[0] - a[0]) / drawing.height,
+            (d[1] - a[1]) / drawing.height,
+          ];
           // The bitmap's origin is one drawing pixel up and left of the face's corner (its pad).
           const want = [k * ax, k * ay, k * bx, k * by, ox + k * (a[0] - ax - bx), oy + k * (a[1] - ay - by)];
           return near(o.matrix, want);
@@ -469,7 +531,11 @@ describe('the fine layer orders Santa among the faces by the draw list', () => {
         .map((o) => o.seq);
     const before = steps.slice(0, at).flatMap(seqOf);
     const after = steps.slice(at).flatMap(seqOf);
-    return { lastBefore: before.length === 0 ? -1 : Math.max(...before), firstAfter: after.length === 0 ? Number.POSITIVE_INFINITY : Math.min(...after), ink: ink.map((o) => o.seq) };
+    return {
+      lastBefore: before.length === 0 ? -1 : Math.max(...before),
+      firstAfter: after.length === 0 ? Number.POSITIVE_INFINITY : Math.min(...after),
+      ink: ink.map((o) => o.seq),
+    };
   }
 
   const fixtures: [string, (all: { before: number; faces: number }[]) => number][] = [
@@ -505,9 +571,17 @@ describe('paintSantaOver trace (XMAS-107)', () => {
     context: { putImageData: noop } as unknown as CanvasRenderingContext2D,
     colours: new Uint32Array(SIDE * H * ZOOM).fill(NO_FRONT),
     pixels: { image: {} as ImageData, words: new Uint32Array(SIDE * H * ZOOM) },
-    layout: LAYOUT, side: SIDE, zoom: ZOOM,
+    layout: LAYOUT,
+    side: SIDE,
+    zoom: ZOOM,
   };
-  const step = (x: number): SantaDraw => ({ sprite: { width: 4, height: 4, pixels: Array.from({ length: 16 }, (_, i) => (i % 3) + 1) } as unknown as SantaDraw['sprite'], x, y: 0, squeeze: 1, mirrored: false });
+  const step = (x: number): SantaDraw => ({
+    sprite: { width: 4, height: 4, pixels: Array.from({ length: 16 }, (_, i) => (i % 3) + 1) } as unknown as SantaDraw['sprite'],
+    x,
+    y: 0,
+    squeeze: 1,
+    mirrored: false,
+  });
   const paint = (x: number): FineTrace => {
     const trace = blankFineTrace();
     paintSantaOver(ctx, step(x), sprite, { lean: 0, height: H * ZOOM }, trace);
@@ -523,7 +597,10 @@ describe('paintSantaOver trace (XMAS-107)', () => {
   });
 
   it('is not a repeat when the same box is painted with different pixels', () => {
-    const shifted = (): SantaDraw => ({ ...step(0), sprite: { width: 4, height: 4, pixels: Array.from({ length: 16 }, (_, i) => ((i + 1) % 3) + 1) } as unknown as SantaDraw['sprite'] });
+    const shifted = (): SantaDraw => ({
+      ...step(0),
+      sprite: { width: 4, height: 4, pixels: Array.from({ length: 16 }, (_, i) => ((i + 1) % 3) + 1) } as unknown as SantaDraw['sprite'],
+    });
     const run = (draw: SantaDraw): FineTrace => {
       const trace = blankFineTrace();
       paintSantaOver(ctx, draw, sprite, { lean: 0, height: H * ZOOM }, trace);

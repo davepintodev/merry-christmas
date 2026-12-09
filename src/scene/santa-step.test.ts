@@ -4,15 +4,15 @@
 // no longer painted into the art picture or the front layer.
 import { describe, expect, it } from 'vitest';
 import { masterColours } from '../../art/colours.ts';
-import { drawings, type Drawing } from '../shared/art.generated.ts';
+import { type Drawing, drawings } from '../shared/art.generated.ts';
 import type { PhaseReading } from '../shared/clock.ts';
 import { BASE_WIDTH, renderBase } from './base-fine.ts';
-import { sceneFrame, sceneLayout, type SceneInput, type SceneLayout } from './frame.ts';
-import { BASE_SINK, NO_FRONT } from './globe.ts';
-import { paintSantaStep, santaBlockBuilds, santaBox } from './santa-step.ts';
+import { type SceneInput, type SceneLayout, sceneFrame, sceneLayout } from './frame.ts';
+import { BASE_SINK } from './globe.ts';
 import { drawSanta, santaNearness, santaPlacement } from './santa.ts';
-import { renderDrawList, renderShadowSteps, shadowDrawList, shapeDrawList, type DrawStep, type SantaDraw } from './shape-draw-list.ts';
-import { globeShapes, projectShape, wrapTurn, type GlobeShape } from './shapes.ts';
+import { paintSantaStep, santaBlockBuilds, santaBox } from './santa-step.ts';
+import { type DrawStep, renderDrawList, renderShadowSteps, type SantaDraw, shadowDrawList, shapeDrawList } from './shape-draw-list.ts';
+import { type GlobeShape, globeShapes, projectShape, wrapTurn } from './shapes.ts';
 import { nearness as shapeNearness, shapesFarFirst } from './shapes-draw.ts';
 
 const W = 240;
@@ -134,7 +134,12 @@ describe('shapeDrawList: Santa step', () => {
   });
 
   it('builds the step from santaPlacement: position unrounded, squeeze, mirror and trot frame', () => {
-    for (const [turn, time] of [[0, 0], [1.1, 12_345], [3.9, 777], [5.5, 100_001]] as const) {
+    for (const [turn, time] of [
+      [0, 0],
+      [1.1, 12_345],
+      [3.9, 777],
+      [5.5, 100_001],
+    ] as const) {
       const place = santaPlacement(turn, time);
       const [step] = santaSteps(shapeDrawList(turn, globeShapes, time));
       expect(step?.x).toBeCloseTo(place.x, 12);
@@ -162,9 +167,7 @@ describe('shapeDrawList: Santa step', () => {
   it('puts Santa after every shape no nearer than him and before every shape at least as near, at many turns', () => {
     // Shapes spread over his own depth range, so that at some turns he lands between groups.
     const reach = santaNearness({ ...santaPlacement(0, 0), depth: 1 });
-    const shapes = [-0.8, -0.4, -0.1, 0.2, 0.5, 0.9].flatMap((f, i) => [
-      box(reach * f * Math.cos(i), reach * f * Math.sin(i)),
-    ]);
+    const shapes = [-0.8, -0.4, -0.1, 0.2, 0.5, 0.9].flatMap((f, i) => [box(reach * f * Math.cos(i), reach * f * Math.sin(i))]);
     let between = 0;
     for (let k = 0; k < 240; k++) {
       const turn = (k * FULL) / 240 + 0.01;
@@ -231,7 +234,14 @@ describe('shapeDrawList: Santa step', () => {
 
 describe('renderDrawList: Santa', () => {
   it('at zoom 1 equals what drawSanta paints for the same turn and time', () => {
-    for (const [turn, time] of [[0, 0], [1.1, 12_345], [2.6, 90_000], [3.9, 777], [5.5, 100_001], [-1, 4242]] as const) {
+    for (const [turn, time] of [
+      [0, 0],
+      [1.1, 12_345],
+      [2.6, 90_000],
+      [3.9, 777],
+      [5.5, 100_001],
+      [-1, 4242],
+    ] as const) {
       const expected = filled(LAYOUT, 1);
       drawSanta(expected, LAYOUT.width, LAYOUT, turn, time);
       expect(santaOnly(turn, time, 1)).toEqual(expected);
@@ -310,7 +320,12 @@ describe('renderDrawList: Santa', () => {
       // each quadrant is one colour
       const x0 = Math.min(...xs);
       const y0 = Math.min(...ys);
-      for (const [qx, qy, n] of [[0, 0, 1], [1, 0, 2], [0, 1, 3], [1, 1, 1]] as const) {
+      for (const [qx, qy, n] of [
+        [0, 0, 1],
+        [1, 0, 2],
+        [0, 1, 3],
+        [1, 1, 1],
+      ] as const) {
         for (let j = 0; j < zoom; j++) {
           for (let i = 0; i < zoom; i++) {
             expect(p[(y0 + qy * zoom + j) * side + x0 + qx * zoom + i]).toBe(COLOURS[n - 1]);
@@ -343,7 +358,13 @@ describe('renderDrawList: Santa', () => {
   it('squeezes to round(width * squeeze * zoom) picture pixels, and never below one', () => {
     const wide = plain(10, 1, Array<number>(10).fill(1));
     const layout = layoutAt(40, 20, 20, 10, 100);
-    for (const [squeeze, zoom, want] of [[0.5, 1, 5], [0.5, 4, 20], [0.3, 2, 6], [0.001, 1, 1], [0.001, 4, 1]] as const) {
+    for (const [squeeze, zoom, want] of [
+      [0.5, 1, 5],
+      [0.5, 4, 20],
+      [0.3, 2, 6],
+      [0.001, 1, 1],
+      [0.001, 4, 1],
+    ] as const) {
       const p = new Uint32Array(40 * zoom * 20 * zoom).fill(FILL);
       renderDrawList(p, 40, layout, [{ sprite: wide, x: 0, y: 0, squeeze, mirrored: false }], zoom);
       const lit = Array.from(p).filter((c) => c !== FILL).length;
@@ -414,7 +435,7 @@ describe('renderDrawList: squeezing a sprite keeps any opaque pixel in the box a
     expect(row([1, 2, 3, 4, 5, 6], 2)).toEqual([c(2), c(5)]);
   });
 
-  it('breaks a tie to the left in the sprite\'s own pixels', () => {
+  it("breaks a tie to the left in the sprite's own pixels", () => {
     expect(row([0, 0, 1, 2, 0, 0, 0, 5], 4)).toEqual([c(1), FILL, c(5)]);
   });
 
@@ -597,7 +618,13 @@ describe('paintSantaStep: cached colour block (XMAS-107 B)', () => {
     }
   }
 
-  const step = (name: string, x: number, y: number, squeeze: number, mirrored: boolean): SantaDraw => ({ sprite: sprite(name), x, y, squeeze, mirrored });
+  const step = (name: string, x: number, y: number, squeeze: number, mirrored: boolean): SantaDraw => ({
+    sprite: sprite(name),
+    x,
+    y,
+    squeeze,
+    mirrored,
+  });
 
   it('paints word for word what the per-pixel boxPixel reference paints, for every mirror, trot, zoom, span, position, glass clip and squeeze', () => {
     const small = layoutAt(60, 50, 30, 25, 16);
@@ -606,7 +633,14 @@ describe('paintSantaStep: cached colour block (XMAS-107 B)', () => {
       for (const zoom of [1, 2, 3, 4]) {
         const side = layout.width * zoom;
         const { cx, cy } = layout.globe;
-        const spots: [number, number][] = [[0, 0], [-cx - 10, 3], [cx + 20, -4], [5, -cy - 12], [7.3, cy + 9], [-3.4, 2.6]];
+        const spots: [number, number][] = [
+          [0, 0],
+          [-cx - 10, 3],
+          [cx + 20, -4],
+          [5, -cy - 12],
+          [7.3, cy + 9],
+          [-3.4, 2.6],
+        ];
         for (const name of ['santa-trot-1', 'santa-trot-2']) {
           for (const mirrored of [false, true]) {
             for (const squeeze of [1, 0.73, 0.4]) {
@@ -616,7 +650,8 @@ describe('paintSantaStep: cached colour block (XMAS-107 B)', () => {
                 const want = filled(layout, zoom);
                 paintSantaStep(got, side, layout, s, zoom);
                 reference(want, side, layout, s, zoom);
-                if (got.some((c, i) => c !== want[i])) expect.fail(`${name} mirrored=${mirrored} squeeze=${squeeze} zoom=${zoom} at ${x},${y}`);
+                if (got.some((c, i) => c !== want[i]))
+                  expect.fail(`${name} mirrored=${mirrored} squeeze=${squeeze} zoom=${zoom} at ${x},${y}`);
                 if (got.some((c) => c !== FILL)) compared += 1;
               }
             }

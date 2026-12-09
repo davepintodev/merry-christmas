@@ -7,8 +7,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { ArtBuildError, buildArt, generateArtModule, gplFile, packSheet, type SheetSpec } from './art.ts';
 import { useTempDirs } from '../tests/helpers/temp.ts';
+import { ArtBuildError, buildArt, generateArtModule, gplFile, packSheet, type SheetSpec } from './art.ts';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -381,7 +381,12 @@ describe('buildArt', () => {
   }
 
   const SECOND_ROWS = ['rb', 'br']; // 2x2
-  const second: SheetSpec = { file: 'deco/second.png', width: 2, height: 2, drawings: [{ name: 'check', x: 0, y: 0, width: 2, height: 2 }] };
+  const second: SheetSpec = {
+    file: 'deco/second.png',
+    width: 2,
+    height: 2,
+    drawings: [{ name: 'check', x: 0, y: 0, width: 2, height: 2 }],
+  };
 
   function opts(base: Base, sheets: SheetSpec[]) {
     return { sheets, sheetsDir: base.sheetsDir, palette: PALETTE, moduleFile: base.moduleFile, gplFile: base.gpl, gplName: 'Tiny' };

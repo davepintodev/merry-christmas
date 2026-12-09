@@ -17,9 +17,12 @@
     "frames": "node tools/frames-serve.ts",
     "frames:turn": "node tools/turn-sequence.ts",
     "test:e2e": "playwright test",
-    "check": "pnpm run typecheck && pnpm run test:unit && pnpm run build && pnpm run build:wallpaper && pnpm run check:caps && pnpm run test:e2e"
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run build && pnpm run build:wallpaper && pnpm run check:caps && pnpm run test:e2e"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.4",
     "typescript": "^7.0.2",

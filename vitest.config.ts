@@ -8,12 +8,6 @@ export default defineConfig({
     testTimeout: 30_000,
     // Repo tests build the site; keep preview tags root-relative even when CI exports PUBLIC_SITE_URL.
     env: { PUBLIC_SITE_URL: '' },
-    include: [
-      'src/**/*.test.ts',
-      'art/**/*.test.ts',
-      'tools/**/*.test.ts',
-      'tests/repo/**/*.test.ts',
-      'tests/frames/**/*.test.ts',
-    ],
+    include: ['src/**/*.test.ts', 'art/**/*.test.ts', 'tools/**/*.test.ts', 'tests/repo/**/*.test.ts', 'tests/frames/**/*.test.ts'],
   },
 });

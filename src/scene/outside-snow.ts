@@ -41,7 +41,10 @@ const WRAP_BELOW = 2;
 const SKY_FLAKE = 0x8f8ad0;
 const GROUND_FLAKE = 0xb9c3ee;
 /** The two flake colours a picture draws with (XMAS-57: by day they are pale, not the night's violet). */
-export interface FlakeColours { sky: number; ground: number }
+export interface FlakeColours {
+  sky: number;
+  ground: number;
+}
 /** A sparkle's four tips draw at this share of the flake's full colour. */
 const TIP_SHARE = 0.4;
 /** Depth above which a flake tumbles between a plus and an X, and above which it sparkles. */
@@ -59,15 +62,21 @@ const HAND_BUILT = { width: 240, height: 180 };
 /** Offsets from a flake's pixel, each with its share of the flake's alpha: the centre, a plus, an X, a sparkle. */
 type Shape = readonly (readonly [number, number, number])[];
 const SINGLE: Shape = [[0, 0, 1]];
-const PLUS: Shape = [[0, 0, 1], [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1]];
-const CROSS: Shape = [[0, 0, 1], [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]];
-const SPARKLE: Shape = [
-  ...PLUS,
-  [-2, 0, TIP_SHARE],
-  [2, 0, TIP_SHARE],
-  [0, -2, TIP_SHARE],
-  [0, 2, TIP_SHARE],
+const PLUS: Shape = [
+  [0, 0, 1],
+  [-1, 0, 1],
+  [1, 0, 1],
+  [0, -1, 1],
+  [0, 1, 1],
 ];
+const CROSS: Shape = [
+  [0, 0, 1],
+  [-1, -1, 1],
+  [1, -1, 1],
+  [-1, 1, 1],
+  [1, 1, 1],
+];
+const SPARKLE: Shape = [...PLUS, [-2, 0, TIP_SHARE], [2, 0, TIP_SHARE], [0, -2, TIP_SHARE], [0, 2, TIP_SHARE]];
 
 /** The state the snow keeps beside its flakes: the picture it is for, the day, the generator and the step count. */
 interface Sim {

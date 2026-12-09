@@ -17,7 +17,7 @@
 // the globe the same amount, so the only difference left between them is the
 // snow, and the flick must have more of it in the air at the same moment
 // after the release.
-import { expect, test, type Browser, type BrowserContext, type CDPSession, type Page } from '@playwright/test';
+import { type Browser, type BrowserContext, type CDPSession, expect, type Page, test } from '@playwright/test';
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
 import { leanBox } from '../../src/scene/lean.ts';
@@ -26,16 +26,29 @@ const NOW = '2026-12-01T22:00:00';
 const VIEWPORT = { width: 800, height: 600 };
 const STEP_MS = 16; // Playwright's fake requestAnimationFrame interval
 /** The flakes in front, over the shapes and Santa: a screen pixel layer that holds nothing but those flakes (XMAS-84, XMAS-83). */
-const SNOW_FRONTS = "canvas#scene + canvas + canvas + canvas + canvas";
+const SNOW_FRONTS = 'canvas#scene + canvas + canvas + canvas + canvas';
 
 /** The base layer, drawn last (XMAS-68). */
-const BASE_LAYER = "canvas#scene + canvas + canvas + canvas + canvas + canvas";
+const BASE_LAYER = 'canvas#scene + canvas + canvas + canvas + canvas + canvas';
 
-type Geometry = { art: (x: number, y: number) => { x: number; y: number }; cx: number; cy: number; radius: number; baseTop: number; baseBottom: number; scale: number; boxLeft: number; boxTop: number };
+type Geometry = {
+  art: (x: number, y: number) => { x: number; y: number };
+  cx: number;
+  cy: number;
+  radius: number;
+  baseTop: number;
+  baseBottom: number;
+  scale: number;
+  boxLeft: number;
+  boxTop: number;
+};
 type Point = { x: number; y: number };
 type Session = { context: BrowserContext; page: Page; cdp: CDPSession | null; geometry: Geometry };
 
-async function boot(browser: Browser, options: { touch?: boolean; mobile?: boolean; viewport?: { width: number; height: number } } = {}): Promise<Session> {
+async function boot(
+  browser: Browser,
+  options: { touch?: boolean; mobile?: boolean; viewport?: { width: number; height: number } } = {},
+): Promise<Session> {
   const viewport = options.viewport ?? VIEWPORT;
   const context = await browser.newContext({
     viewport,
@@ -84,7 +97,7 @@ async function boot(browser: Browser, options: { touch?: boolean; mobile?: boole
 }
 
 async function sceneDrawn(page: Page): Promise<number> {
-  return page.evaluate(() => document.querySelector<HTMLCanvasElement>('canvas#scene')?.style.width ? 1 : 0);
+  return page.evaluate(() => (document.querySelector<HTMLCanvasElement>('canvas#scene')?.style.width ? 1 : 0));
 }
 
 async function geometryOf(page: Page, viewport: { width: number; height: number }): Promise<Geometry> {
@@ -116,10 +129,14 @@ async function idle(page: Page, ms: number): Promise<void> {
 
 /** The scene canvas's pixels in a rectangle of art pixels, as r,g,b,a numbers. */
 async function pixels(page: Page, x: number, y: number, width: number, height: number): Promise<number[]> {
-  return page.locator('canvas#scene').evaluate(
-    (el, r) => Array.from((el as HTMLCanvasElement).getContext('2d')!.getImageData(r.x, r.y, r.width, r.height).data),
-    { x, y, width, height },
-  );
+  return page
+    .locator('canvas#scene')
+    .evaluate((el, r) => Array.from((el as HTMLCanvasElement).getContext('2d')!.getImageData(r.x, r.y, r.width, r.height).data), {
+      x,
+      y,
+      width,
+      height,
+    });
 }
 
 function differing(a: number[], b: number[]): number {
@@ -193,7 +210,12 @@ async function airborne(s: Session): Promise<number> {
   const g = s.geometry;
   // x from 50 either side of the centre, inclusive; y from 50 above it to 18 below, exclusive.
   const k = g.scale;
-  const area = { left: (g.cx - 50 - g.boxLeft) * k, right: (g.cx + 51 - g.boxLeft) * k - 1, top: (g.cy - 50 - g.boxTop) * k, bottom: (g.cy + 18 - g.boxTop) * k };
+  const area = {
+    left: (g.cx - 50 - g.boxLeft) * k,
+    right: (g.cx + 51 - g.boxLeft) * k - 1,
+    top: (g.cy - 50 - g.boxTop) * k,
+    bottom: (g.cy + 18 - g.boxTop) * k,
+  };
   return s.page.locator(SNOW_FRONTS).evaluate((el, a) => {
     const c = el as HTMLCanvasElement;
     const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
@@ -310,7 +332,9 @@ const SLOW: DragOptions = { artPx: 60, moves: 12, msPerMove: 64 }; // 12 moves o
 const FAST: DragOptions = { artPx: 60, moves: 6, msPerMove: 16 }; // 6 moves over 96 ms: about 625 art px/s
 
 test.describe('a drag turns the whole globe, base included', () => {
-  test('a mouse drag across the globe turns it, and the base with it, and the turn stays after the button is let go', async ({ browser }) => {
+  test('a mouse drag across the globe turns it, and the base with it, and the turn stays after the button is let go', async ({
+    browser,
+  }) => {
     const still = await boot(browser);
     await idle(still.page, 4000);
     const stillGlobe = await globePixels(still);
@@ -321,12 +345,17 @@ test.describe('a drag turns the whole globe, base included', () => {
     const dragged = await boot(browser);
     await mouseDrag(dragged, onGlobe(dragged), SLOW);
     await idle(dragged.page, 4000 - SLOW.moves * SLOW.msPerMove);
-    expect(differing(await globePixels(dragged), stillGlobe) + differing(await glassPixels(dragged), stillGlass), 'the globe is turned').toBeGreaterThan(200);
+    expect(
+      differing(await globePixels(dragged), stillGlobe) + differing(await glassPixels(dragged), stillGlass),
+      'the globe is turned',
+    ).toBeGreaterThan(200);
     expect(differing(await basePixels(dragged), stillBase), 'the base is turned with it').toBeGreaterThan(0);
     await dragged.context.close();
   });
 
-  test('dragging right moves the front surface of the globe to the right, dragging left moves it to the left (XMAS-67)', async ({ browser }) => {
+  test('dragging right moves the front surface of the globe to the right, dragging left moves it to the left (XMAS-67)', async ({
+    browser,
+  }) => {
     const BIG: DragOptions = { artPx: 15, moves: 10, msPerMove: 64 };
     const still = await boot(browser);
     await idle(still.page, BIG.moves * BIG.msPerMove + 4000);
@@ -334,7 +363,10 @@ test.describe('a drag turns the whole globe, base included', () => {
     await still.context.close();
 
     const shifts: Record<string, number> = {};
-    for (const [name, artPx] of [['right', BIG.artPx], ['left', -BIG.artPx]] as const) {
+    for (const [name, artPx] of [
+      ['right', BIG.artPx],
+      ['left', -BIG.artPx],
+    ] as const) {
       const s = await boot(browser);
       await mouseDrag(s, onGlobe(s), { ...BIG, artPx });
       await idle(s.page, 4000);
@@ -375,7 +407,9 @@ test.describe('a drag turns the whole globe, base included', () => {
     // The snow's lighter shades and the like differ a little (event delivery times differ by a frame or
     // two between the runs, and the page reads the clock then); a different turn differs by thousands.
     const noise = differingIgnoringSnow(viaTouch, viaMouse) + differing(viaTouchGlass, viaMouseGlass);
-    expect(noise, 'and the same picture as the mouse, the snow aside').toBeLessThan((differingIgnoringSnow(viaTouch, stillGlobe) + differing(viaTouchGlass, stillGlass)) / 20);
+    expect(noise, 'and the same picture as the mouse, the snow aside').toBeLessThan(
+      (differingIgnoringSnow(viaTouch, stillGlobe) + differing(viaTouchGlass, stillGlass)) / 20,
+    );
     await finger.context.close();
   });
 
@@ -430,7 +464,9 @@ test.describe('the globe leans into a drag and springs back', () => {
 });
 
 test.describe('a flick stirs the snow', () => {
-  test('a fast flick leaves more snow in the air than a slow drag of the same distance, the same time after the release', async ({ browser }) => {
+  test('a fast flick leaves more snow in the air than a slow drag of the same distance, the same time after the release', async ({
+    browser,
+  }) => {
     const slow = await boot(browser);
     await mouseDrag(slow, onGlobe(slow), SLOW);
     const slowAir = await airborneOverTheNextSecond(slow);
@@ -444,7 +480,9 @@ test.describe('a flick stirs the snow', () => {
     expect(fastAir).toBeGreaterThan(slowAir * 1.2);
   });
 
-  test('any drag stirs in proportion to its distance, with no threshold: a long slow drag (under the flick speed) leaves much more snow in the air than a short one or none', async ({ browser }) => {
+  test('any drag stirs in proportion to its distance, with no threshold: a long slow drag (under the flick speed) leaves much more snow in the air than a short one or none', async ({
+    browser,
+  }) => {
     const PASS = { artPx: 40, moves: 9, msPerMove: 30 }; // about 150 art px/s, under the 200 threshold
     const passes = 6;
     const settle = 100;

@@ -5,7 +5,7 @@
 // The drawing is one step behind the finger at most, and never ahead of it.
 import { describe, expect, it } from 'vitest';
 import { makePoseTrack, smoothTime } from './pose.ts';
-import { STEP_MS, makeStepper } from './steps.ts';
+import { makeStepper, STEP_MS } from './steps.ts';
 
 describe('makePoseTrack', () => {
   it('starts with previous and latest both at the initial pose', () => {

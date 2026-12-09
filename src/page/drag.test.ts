@@ -97,7 +97,11 @@ describe('turning', () => {
   });
 
   it('accumulates across several moves and back-and-forth', () => {
-    const drag = moveAll(pressed(), [[30, 0, 0.2], [10, 0, 0.4], [15, 0, 0.6]]);
+    const drag = moveAll(pressed(), [
+      [30, 0, 0.2],
+      [10, 0, 0.4],
+      [15, 0, 0.6],
+    ]);
     expect(drag.step(FRAME).turn).toBeCloseTo(-15 * S.turnPerPixel, 9);
   });
 
@@ -128,19 +132,47 @@ describe('stirring from distance', () => {
     ['10 px rightward', [0, 0], [[10, 0, 1]], 10],
     ['20 px rightward, twice the 10 px stir', [0, 0], [[20, 0, 1]], 20],
     ['a quarter pixel, no threshold', [0, 0], [[0.25, 0, 1]], 0.25],
-    ['leftward and back-and-forth both count', [0, 0], [[-10, 0, 1], [5, 0, 2]], 25],
+    [
+      'leftward and back-and-forth both count',
+      [0, 0],
+      [
+        [-10, 0, 1],
+        [5, 0, 2],
+      ],
+      25,
+    ],
     ['the same however the distance is split into moves', [0, 0], sixMoves, 30],
     ['a purely vertical drag', [5, 5], [[5, 25, 1]], 20],
     ['a diagonal drag by its 2D length', [0, 0], [[3, 4, 1]], 5],
-    ['up-and-down and mixed moves all count', [0, 0], [[0, -10, 1], [0, 5, 2], [6, 13, 3]], 10 + 15 + 10],
-    ['moves that arrive between two steps are summed', [0, 0], [[10, 0, 0.1], [20, 0, 0.2]], 20],
+    [
+      'up-and-down and mixed moves all count',
+      [0, 0],
+      [
+        [0, -10, 1],
+        [0, 5, 2],
+        [6, 13, 3],
+      ],
+      10 + 15 + 10,
+    ],
+    [
+      'moves that arrive between two steps are summed',
+      [0, 0],
+      [
+        [10, 0, 0.1],
+        [20, 0, 0.2],
+      ],
+      20,
+    ],
   ])('raises in proportion to the path length: %s', (_name, [x0, y0], moves, pixels) => {
     const drag = moveAll(pressed(x0, y0), moves);
     expect(drag.step(FRAME).raise).toBeCloseTo(pixels * S.stirPerPixel, 9);
   });
 
   it('does not stir for a press with no movement, or a move to the same place', () => {
-    const drag = moveAll(pressed(7), [[7, 0, 0.5], [7, 0, 0.6]]);
+    const drag = moveAll(pressed(7), [
+      [7, 0, 0.5],
+      [7, 0, 0.6],
+    ]);
     const out = drag.step(FRAME);
     expect(out.raise).toBe(0);
     expect(out.push).toEqual(NONE);
@@ -174,7 +206,10 @@ describe('pushing the snow', () => {
   });
 
   it.each(['x', 'y'] as const)('nets out a there-and-back drag along %s between steps', (axis) => {
-    const out = moveAll(pressed(), [[axis === 'x' ? 10 : 0, axis === 'y' ? 10 : 0, 0.1], [0, 0, 0.2]]).step(FRAME);
+    const out = moveAll(pressed(), [
+      [axis === 'x' ? 10 : 0, axis === 'y' ? 10 : 0, 0.1],
+      [0, 0, 0.2],
+    ]).step(FRAME);
     expect(out.push[axis]).toBeCloseTo(0, 9);
   });
 
@@ -320,8 +355,7 @@ describe('the flick', () => {
   });
 
   it('honours a custom burst cap and threshold', () => {
-    const run = (speed: number) =>
-      flick(speed, createDrag(0, { ...S, flickThreshold: 100, burstCap: 2 })).raise;
+    const run = (speed: number) => flick(speed, createDrag(0, { ...S, flickThreshold: 100, burstCap: 2 })).raise;
     expect(run(100)).toBe(0);
     expect(run(150)).toBeGreaterThan(0);
     expect(run(1000)).toBeCloseTo(run(200), 9);
@@ -400,7 +434,11 @@ describe('the flick', () => {
   });
 
   it('measures speed over the last window only, so a slow start does not hide a flick', () => {
-    const drag = moveAll(pressed(), [[1, 0, 1], [2, 0, 2], [2 + T * 3 * 0.05, 0, 2.05]]);
+    const drag = moveAll(pressed(), [
+      [1, 0, 1],
+      [2, 0, 2],
+      [2 + T * 3 * 0.05, 0, 2.05],
+    ]);
     drag.step(0);
     drag.pointerUp(1, 2.05);
     expect(drag.step(0).raise).toBeGreaterThan(0);
@@ -409,8 +447,23 @@ describe('the flick', () => {
   // `end` is the release time, or null for a cancel.
   it.each<[string, Move[], number | null]>([
     ['the finger stopped before release (400 px/s, then held still longer than the window)', [[20, 0, 0.05]], 0.5],
-    ['a fast drag slowed down before release (~7 px/s over the last window)', [[40, 0, 0.1], [41, 0, 0.25], [42, 0, 0.4]], 0.4],
-    ['a leftward-then-rightward reversal that ends slow', [[-50, 0, 0.1], [-49, 0, 0.3]], 0.3],
+    [
+      'a fast drag slowed down before release (~7 px/s over the last window)',
+      [
+        [40, 0, 0.1],
+        [41, 0, 0.25],
+        [42, 0, 0.4],
+      ],
+      0.4,
+    ],
+    [
+      'a leftward-then-rightward reversal that ends slow',
+      [
+        [-50, 0, 0.1],
+        [-49, 0, 0.3],
+      ],
+      0.3,
+    ],
     ['a press and release without moving', [], 0.01],
     ['a cancel', [[100, 0, 0.05]], null],
   ])('gives no burst when %s', (_name, moves, end) => {

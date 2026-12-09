@@ -7,15 +7,15 @@
 // untouched; a negative raise throws the same way or is treated as 0.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  GLOBE_SNOW,
-  SNOW_SETTINGS,
   airCount,
   createGlobeSnow,
+  type Flake,
+  GLOBE_SNOW,
+  type GlobeSnow,
+  SNOW_SETTINGS,
+  type SnowInput,
   setChristmasDay,
   stepGlobeSnow,
-  type Flake,
-  type GlobeSnow,
-  type SnowInput,
 } from './snow.ts';
 
 const STEPS_PER_SECOND = 60;
@@ -124,7 +124,15 @@ describe('GLOBE_SNOW and SNOW_SETTINGS', () => {
   });
 
   it('names every stir and glass number', () => {
-    expect(SNOW_SETTINGS).toMatchObject({ radius: 56, settleSeconds: 6.5, swirlLag: 1.3, turbulence: 60, settleBelow: 0.25, throwAbove: 0.12, maxStir: 1.6 });
+    expect(SNOW_SETTINGS).toMatchObject({
+      radius: 56,
+      settleSeconds: 6.5,
+      swirlLag: 1.3,
+      turbulence: 60,
+      settleBelow: 0.25,
+      throwAbove: 0.12,
+      maxStir: 1.6,
+    });
   });
 });
 
@@ -330,8 +338,7 @@ describe('turning the globe', () => {
   /** Turns from 0 to `total` over `steps` steps, then holds. */
   const turning = (total: number, steps: number) => (i: number) => input({ turn: (total * Math.min(i + 1, steps)) / steps });
   /** Air flakes that stay in the air and well away from the axis. */
-  const outerAir = (frames: Flake[][]) =>
-    airThroughout(frames).filter((i) => frames.every((fr) => Math.hypot(fr[i]!.x, fr[i]!.z) > 8));
+  const outerAir = (frames: Flake[][]) => airThroughout(frames).filter((i) => frames.every((fr) => Math.hypot(fr[i]!.x, fr[i]!.z) > 8));
   const farRestIndex = (snow: GlobeSnow) => snow.flakes.findIndex((f) => f.resting && Math.hypot(f.x, f.z) > 5);
 
   it('turns resting flakes with the globe about the vertical axis', () => {
@@ -441,7 +448,9 @@ describe('turning the globe', () => {
     const a = snap(plain);
     const b = snap(wrapped);
     expect(a.filter((f, i) => f.resting !== b[i]!.resting).length).toBe(0);
-    expect(Math.max(...a.flatMap((f, i) => [Math.abs(f.x - b[i]!.x), Math.abs(f.y - b[i]!.y), Math.abs(f.z - b[i]!.z)]))).toBeLessThan(1e-6);
+    expect(Math.max(...a.flatMap((f, i) => [Math.abs(f.x - b[i]!.x), Math.abs(f.y - b[i]!.y), Math.abs(f.z - b[i]!.z)]))).toBeLessThan(
+      1e-6,
+    );
     expect(wrapped.stir).toBeCloseTo(plain.stir, 9);
   });
 });
