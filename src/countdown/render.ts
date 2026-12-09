@@ -3,6 +3,7 @@
 // from the shared bitmap font at a whole art-pixel scale; the layout is fixed,
 // so only a third day digit widens the frame.
 import type { TimeLeft } from '../shared/clock.ts';
+import { COUNTDOWN_TITLE, GREETING_LINES, GROUP_LABELS } from '../shared/copy.ts';
 import { GLYPH_HEIGHT, GLYPH_WIDTH, glyph, glyphWidth } from '../shared/font.ts';
 
 export interface Frame { width: number; height: number; pixels: Uint8Array }
@@ -28,10 +29,10 @@ function two(value: number): string {
 /** The four groups left to right; days grow to three digits at 100. */
 function groups(t: TimeLeft): Group[] {
   return [
-    { digits: two(t.days), label: 'DAYS' },
-    { digits: two(t.hours), label: 'HRS' },
-    { digits: two(t.minutes), label: 'MIN' },
-    { digits: two(t.seconds), label: 'SEC' },
+    { digits: two(t.days), label: GROUP_LABELS[0] },
+    { digits: two(t.hours), label: GROUP_LABELS[1] },
+    { digits: two(t.minutes), label: GROUP_LABELS[2] },
+    { digits: two(t.seconds), label: GROUP_LABELS[3] },
   ];
 }
 
@@ -86,7 +87,7 @@ function drawShadowedText(frame: Frame, text: string, scale: number, x: number, 
 /** "UNTIL CHRISTMAS" with labels, four digit groups and the blinking colons. */
 function countdown(t: TimeLeft, colonOn: boolean, digitScale: number, tight: boolean): Frame {
   const parts = groups(t);
-  const top = 'UNTIL CHRISTMAS';
+  const top = COUNTDOWN_TITLE;
   // The colon's slot between groups: its dot with one gap at each side. The
   // glyph is a font pixel wider than its dot each side, so a tight slot draws it
   // that much less one art pixel to the left, keeping the dot centred.
@@ -123,7 +124,7 @@ function countdown(t: TimeLeft, colonOn: boolean, digitScale: number, tight: boo
  * then puts that shadow row on the last row of the scene's reserved strip.
  */
 function greeting(digitScale: number, tight: boolean): Frame {
-  const lines = ['MERRY', 'CHRISTMAS'];
+  const lines = GREETING_LINES;
   const line = GLYPH_HEIGHT * digitScale;
   const width = Math.max(...lines.map((text) => textWidth(text, digitScale, tight))) + SHADOW_OFFSET;
   const height = line * lines.length + LINE_GAP * (lines.length - 1);

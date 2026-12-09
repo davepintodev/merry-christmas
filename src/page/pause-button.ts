@@ -5,6 +5,7 @@
 // buttons sheet, and its screen reader name follows the state. The scene does
 // the freezing (XMAS-45a); this file only toggles the pause and draws the button.
 import { drawings, type Drawing } from '../shared/art.generated.ts';
+import { PAUSE_NAME, RESUME_NAME } from '../shared/copy.ts';
 import { masterColours } from '../../art/colours.ts';
 import type { PausableScene } from './loop.ts';
 
@@ -13,9 +14,7 @@ export const TAP_MIN = 44;
 /** CSS pixels kept between the buttons and the page edge (XMAS-91). */
 export const EDGE = 8;
 
-/** The screen reader names: each says what a press does now. */
-export const PAUSE_NAME = 'Pause the movement';
-export const RESUME_NAME = 'Resume the movement';
+export { PAUSE_NAME, RESUME_NAME };
 
 /** The drawing a state shows: the two bars while the scene moves, the triangle while it is paused. */
 export function pauseDrawing(paused: boolean): Drawing {

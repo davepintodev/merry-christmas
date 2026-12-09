@@ -19,6 +19,14 @@ of every file.
   object list with each drawing's sheet, name and size is
   [art/objects.ts](art/objects.ts).
 
+## Text paths
+
+Files that hold text people read; a PR that changes one goes to the owner (text lane). Everything else is code, so a string people read belongs in one of these files, not in a code file.
+
+- `index.html`
+- `src/countdown/announce.ts`
+- `src/shared/copy.ts`
+
 ## Gate
 
 `pnpm check`, from the repo root. It must pass before every PR. It runs the commands below. A fresh checkout needs `pnpm install --frozen-lockfile` first.
