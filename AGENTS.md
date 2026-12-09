@@ -21,10 +21,11 @@ of every file.
 
 ## Text paths
 
-Files that hold text people read; a PR that changes one goes to the owner (text lane). Everything else is code.
+Files that hold text people read; a PR that changes one goes to the owner (text lane). Everything else is code, so a string people read belongs in one of these files, not in a code file.
 
 - `index.html`
 - `src/countdown/announce.ts`
+- `src/shared/copy.ts`
 
 ## Gate
 

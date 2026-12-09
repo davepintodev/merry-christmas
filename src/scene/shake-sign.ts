@@ -5,13 +5,13 @@
 // is worked out here in art pixels, from the layout alone, so the page's button and the scene's bunny agree on it.
 // Its colours are master colours per phase, mixed through a phase blend as the backdrop mixes its own.
 import { mixHex } from '../countdown/colours.ts';
+import { SHAKE_TEXT } from '../shared/copy.ts';
 import type { PhaseName, PhaseReading } from '../shared/clock.ts';
 import { glyph, glyphWidth, GLYPH_HEIGHT } from '../shared/font.ts';
 import type { Rect, SceneLayout } from './frame.ts';
 import type { BunnySpot } from './scenery.ts';
 
-/** The sign's words: the button's screen reader name, and the text on its board. */
-export const SHAKE_TEXT = 'TAP TO SHAKE';
+export { SHAKE_TEXT };
 
 /** The base's rows under groundTop (frame.ts BASE_BELOW): its bottom edge is the first row under it. */
 const BASE_BELOW = 23;
