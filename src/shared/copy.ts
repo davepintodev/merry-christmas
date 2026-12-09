@@ -1,5 +1,5 @@
 // The words the page draws and speaks outside the countdown line: every string a copy edit changes lives here,
-// so a copy-only PR is one file (XMAS-385, AGENTS.md "Text paths").
+// so a copy-only PR is one file.
 
 /** The line above the digits. */
 export const COUNTDOWN_TITLE = 'UNTIL CHRISTMAS';
