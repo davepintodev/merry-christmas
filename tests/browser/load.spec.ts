@@ -1,6 +1,6 @@
 // XMAS-22: the built page loads in a real browser with no error of any kind.
 // playwright.config.ts serves dist/ with `vite preview` (webServer) and sets baseURL.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 type Problems = { console: string[]; page: string[]; requests: string[] };
 

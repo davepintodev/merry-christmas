@@ -127,7 +127,7 @@ async function settle(): Promise<void> {
 }
 
 describe('readoutLink: the version crosses to the readout file', () => {
-  it('starts the readout with a getter that reads the scene\'s version seam', async () => {
+  it("starts the readout with a getter that reads the scene's version seam", async () => {
     const file = fakeFile();
     const link = readoutLink(file.importFile);
     link.load('/assets/perf-abc.js');
@@ -183,7 +183,7 @@ describe('readoutLink: frames before the file arrives', () => {
     expect(file.calls).toEqual(['frame:0:4', 'frame:16:5', 'pause', 'resume', 'frame:5000:6', 'frame:5016:7', 'frame:5032:8']);
   });
 
-  it('a hitch before the file arrives is the readout\'s worst frame', async () => {
+  it("a hitch before the file arrives is the readout's worst frame", async () => {
     const file = fakeFile();
     const link = readoutLink(file.importFile);
     let t = 0;

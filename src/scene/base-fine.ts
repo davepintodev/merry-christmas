@@ -7,7 +7,7 @@
 // and a highlight, a red drum with a light stripe, a darker rim, grooves, a
 // lower gold trim with studs, the lettering wrapped round it (as it turns away from the front, each letter
 // foreshortens by the cylinder's own mapping until it slides behind the edge), and a dark band at the bottom.
-import { glyph, glyphWidth, GLYPH_HEIGHT } from '../shared/font.ts';
+import { GLYPH_HEIGHT, glyph, glyphWidth } from '../shared/font.ts';
 
 /** The base's box in art pixels: the Base sheet's size (art/objects.ts), which the picture's layout reserves. */
 export const BASE_WIDTH = 112;
@@ -20,8 +20,14 @@ const TOP_HALF = 42;
 const DRUM_BOTTOM = 25;
 const CURVE = 3;
 /** How many rows each end's outer columns (outermost first) are cut back at the top and at the foot, left end and right end, so the end is a slight uneven slant and no straight vertical line (XMAS-95). */
-const END_TOP_CUT: readonly (readonly number[])[] = [[3, 2, 1, 1], [2, 2, 1, 0]];
-const END_FOOT_CUT: readonly (readonly number[])[] = [[2, 1, 1, 0], [3, 1, 0, 0]];
+const END_TOP_CUT: readonly (readonly number[])[] = [
+  [3, 2, 1, 1],
+  [2, 2, 1, 0],
+];
+const END_FOOT_CUT: readonly (readonly number[])[] = [
+  [2, 1, 1, 0],
+  [3, 1, 0, 0],
+];
 /** The gold lip's rows, and each row's tone added to the lip's (from the light to the lower edge). */
 const LIP_ROWS = 4;
 const LIP_SHADE: readonly number[] = [0.6, 0.2, -0.3, -0.9];
@@ -101,7 +107,8 @@ const MARKS: readonly Mark[] = ((): Mark[] => {
   }
   const textEnd = TEXT_START + (at * LETTER_SX) / RADIUS;
   const middle = (textEnd + (TEXT_START + FULL_TURN)) / 2;
-  for (let k = -2; k <= 2; k++) marks.push({ picture: CROSS, at: ((middle - TEXT_START) * RADIUS + k * CROSS_GAP) / LETTER_SX - CROSS.width / 2 });
+  for (let k = -2; k <= 2; k++)
+    marks.push({ picture: CROSS, at: ((middle - TEXT_START) * RADIUS + k * CROSS_GAP) / LETTER_SX - CROSS.width / 2 });
   return marks;
 })();
 
@@ -247,7 +254,8 @@ export function renderBase(picture: Uint32Array, side: number, left: number, top
     const gemEdge = gemOffset < -0.5;
     // The letter standing over this column, if any.
     const mark: Standing | undefined = owner[xd] === -1 ? undefined : marks[owner[xd]!];
-    const markColumn = mark === undefined ? 0 : Math.min(mark.picture.width - 1, Math.max(0, Math.floor(((phi - mark.from) * RADIUS) / LETTER_SX)));
+    const markColumn =
+      mark === undefined ? 0 : Math.min(mark.picture.width - 1, Math.max(0, Math.floor(((phi - mark.from) * RADIUS) / LETTER_SX)));
     // The ink goes to the darker gold toward either side, where the drum turns the letters away.
     const ink = Math.abs(u) > 0.72 ? GOLD_DARK : GOLD;
     const trim = bottom - 4;
@@ -264,7 +272,8 @@ export function renderBase(picture: Uint32Array, side: number, left: number, top
         c = ENGRAVING;
       } else {
         // The red drum in dithered tone steps: lighter toward the top, shaded under the lip, a darker rim, a light stripe.
-        const value = lightA * 5 + 0.45 * (1 - (row - 5) / (bottom - 5)) - (row === 5 ? 0.9 : row === 6 ? 0.4 : 0) - (row === bottom - 3 ? 0.7 : 0);
+        const value =
+          lightA * 5 + 0.45 * (1 - (row - 5) / (bottom - 5)) - (row === 5 ? 0.9 : row === 6 ? 0.4 : 0) - (row === bottom - 3 ? 0.7 : 0);
         let level = step(value, col, row, 4);
         if (rim) level = Math.max(0, level - 1);
         if (bar && row >= GROOVE_Y && row < trim - 1) level = Math.max(0, level - (row === GROOVE_Y || row === trim - 2 ? 1 : 2));
@@ -273,8 +282,10 @@ export function renderBase(picture: Uint32Array, side: number, left: number, top
         if (stud && (row === trim - 1 || row === trim)) c = row === trim - 1 ? GOLD_LIGHT : GOLD;
         const fontRow = FONT_ROW[row] ?? -1;
         if (litAt(mark, markColumn, fontRow)) c = ink;
-        else if (mark !== undefined && row > LETTER_Y && litAt(mark, markColumn, FONT_ROW[row - 1] ?? -1) && fontRow !== FONT_ROW[row - 1]) c = ENGRAVING;
-        else if (mark !== undefined && row === LETTER_Y + (ROW_START[GLYPH_HEIGHT] ?? 0) && litAt(mark, markColumn, GLYPH_HEIGHT - 1)) c = ENGRAVING;
+        else if (mark !== undefined && row > LETTER_Y && litAt(mark, markColumn, FONT_ROW[row - 1] ?? -1) && fontRow !== FONT_ROW[row - 1])
+          c = ENGRAVING;
+        else if (mark !== undefined && row === LETTER_Y + (ROW_START[GLYPH_HEIGHT] ?? 0) && litAt(mark, markColumn, GLYPH_HEIGHT - 1))
+          c = ENGRAVING;
       }
       const at = (top + row * k) * side + left + xd;
       for (let dy = 0; dy < k; dy++) picture[at + dy * side] = c;

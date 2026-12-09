@@ -2,7 +2,7 @@
 // fades in over 1 s and out over 0.3 s; stir chimes grow with stir, are capped,
 // draw their notes from the settings and are deterministic for a random source.
 import { describe, expect, it } from 'vitest';
-import { SOUND_SETTINGS, masterGain, stirChimes } from './sound-model.ts';
+import { masterGain, SOUND_SETTINGS, stirChimes } from './sound-model.ts';
 
 /** A seeded, repeatable random source in [0, 1). */
 function seeded(seed: number): () => number {

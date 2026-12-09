@@ -10,22 +10,51 @@
 //   button "Next"
 //   radios "Approved" and "Denied", a textbox "Comment"      one set per frame, kept while the page is open
 //   a read-only textbox "Result" and a button "Copy result"   the live result string
-import { spawn, type ChildProcess } from 'node:child_process';
+import { type ChildProcess, spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { encodePng } from '../../tools/png.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** A tiny two-colour checkerboard: each frame has its own size and colours. */
-interface Tiny { file: string; width: number; height: number; colours: [number[], number[]] }
-const DAWN: Tiny = { file: 'dawn.png', width: 13, height: 26, colours: [[200, 40, 40], [250, 220, 90]] };
-const FROSTY: Tiny = { file: 'frosty-morning.png', width: 20, height: 10, colours: [[20, 60, 200], [230, 240, 255]] };
-const SUNSET: Tiny = { file: 'sunset.png', width: 7, height: 9, colours: [[240, 120, 20], [90, 20, 120]] };
+interface Tiny {
+  file: string;
+  width: number;
+  height: number;
+  colours: [number[], number[]];
+}
+const DAWN: Tiny = {
+  file: 'dawn.png',
+  width: 13,
+  height: 26,
+  colours: [
+    [200, 40, 40],
+    [250, 220, 90],
+  ],
+};
+const FROSTY: Tiny = {
+  file: 'frosty-morning.png',
+  width: 20,
+  height: 10,
+  colours: [
+    [20, 60, 200],
+    [230, 240, 255],
+  ],
+};
+const SUNSET: Tiny = {
+  file: 'sunset.png',
+  width: 7,
+  height: 9,
+  colours: [
+    [240, 120, 20],
+    [90, 20, 120],
+  ],
+};
 
 function png(t: Tiny): Uint8Array {
   const rgba = new Uint8Array(t.width * t.height * 4);
@@ -103,7 +132,6 @@ async function open(page: Page): Promise<void> {
 }
 
 test.describe('frames review page: judging', () => {
-
   test('approve, deny and comment build the exact result string live, and never write to the folder', async ({ page }) => {
     const before = snapshot(dir);
     await open(page);

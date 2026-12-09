@@ -11,7 +11,9 @@ function input(over: Partial<WatchInput> = {}): WatchInput {
 describe('createFlakeWatch', () => {
   it('counts steps since the previous frame, then resets', () => {
     const w = createFlakeWatch();
-    w.step(); w.step(); w.step();
+    w.step();
+    w.step();
+    w.step();
     w.frame(input());
     w.frame(input());
     w.step();
@@ -69,10 +71,15 @@ describe('createFlakeWatch', () => {
 
   it('records front and behind draw steps as x, y, depth rounded to 1 decimal, and leaves them out when absent', () => {
     const w = createFlakeWatch();
-    w.frame(input({
-      front: [{ x: 1.04, y: -2.36, depth: 0.58 }, { x: 3.02, y: 4.26, depth: 0.96 }],
-      behind: [{ x: 5.56, y: 6.04, depth: 0.14 }],
-    }));
+    w.frame(
+      input({
+        front: [
+          { x: 1.04, y: -2.36, depth: 0.58 },
+          { x: 3.02, y: 4.26, depth: 0.96 },
+        ],
+        behind: [{ x: 5.56, y: 6.04, depth: 0.14 }],
+      }),
+    );
     w.frame(input());
     const [withSteps, without] = w.take().rows;
     expect(withSteps).toMatchObject({ fr: [1, -2.4, 0.6, 3, 4.3, 1], bh: [5.6, 6, 0.1] });

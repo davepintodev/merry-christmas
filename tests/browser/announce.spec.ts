@@ -7,7 +7,7 @@
 // Loading on 25 December shows the greeting in the hidden text but announces
 // nothing. All tests run in UTC so ?now and page.clock name the same instant
 // and no DST change sits between the pretend time and Christmas.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 test.use({ timezoneId: 'UTC' });
 
@@ -70,7 +70,7 @@ async function writes(page: Page, key: string): Promise<number> {
 
 test('the text is visually hidden but real: rendered, in the accessibility tree, not display:none', async ({ page }) => {
   await openFrozen(page, '2026-10-07T19:47:30'); // frozen, so the colons hold still between screenshots
-  const line ='78 days, 4 hours and 12 minutes until Christmas';
+  const line = '78 days, 4 hours and 12 minutes until Christmas';
   await expect(page.locator(TEXT)).toHaveText(line);
   const look = await page.locator(TEXT).evaluate((el) => {
     const hiddenUp: string[] = [];

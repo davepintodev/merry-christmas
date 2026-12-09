@@ -1,6 +1,6 @@
 // XMAS-43b: asking for motion access and listening, through a fake host with a timer the test drives.
 import { describe, expect, it } from 'vitest';
-import { SHAKE_SETTINGS, type MotionReading } from './shake.ts';
+import { type MotionReading, SHAKE_SETTINGS } from './shake.ts';
 import { createShakeAccess, hostFromWindow, type ShakeHost } from './shake-access.ts';
 
 function fakeHost(over: { needsTap?: boolean; available?: boolean; answer?: () => Promise<string> } = {}) {

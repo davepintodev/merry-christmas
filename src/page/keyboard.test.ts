@@ -8,11 +8,14 @@ type Handler = (event: Ev) => void;
 
 class FakeTarget implements KeyTarget {
   readonly handlers = new Map<string, Handler[]>();
-  addEventListener(type: "keydown" | "keyup" | "blur", handler: Handler): void {
+  addEventListener(type: 'keydown' | 'keyup' | 'blur', handler: Handler): void {
     this.handlers.set(type, [...(this.handlers.get(type) ?? []), handler]);
   }
-  removeEventListener(type: "keydown" | "keyup" | "blur", handler: Handler): void {
-    this.handlers.set(type, (this.handlers.get(type) ?? []).filter((h) => h !== handler));
+  removeEventListener(type: 'keydown' | 'keyup' | 'blur', handler: Handler): void {
+    this.handlers.set(
+      type,
+      (this.handlers.get(type) ?? []).filter((h) => h !== handler),
+    );
   }
   /** Fires an event and returns whether the page called preventDefault. */
   fire(type: 'keydown' | 'keyup' | 'blur', key = '', mods: Partial<Ev> = {}): boolean {

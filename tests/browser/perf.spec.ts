@@ -8,7 +8,7 @@
 // fetched only with the option and only after the countdown shows; without
 // it nothing about the readout is requested. It never covers the countdown
 // or the button corners, reads on a phone, and costs the scene nothing.
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { GREETING, spokenTime } from '../../src/countdown/announce.ts';
 import { timeLeft } from '../../src/shared/clock.ts';
 
@@ -111,7 +111,9 @@ test.describe('without ?perf nothing of the readout loads', () => {
       expect(urls.filter((u) => /perf/i.test(new URL(u).pathname))).toEqual([]);
       expect(urls.filter((u) => PERF_FILE.test(u))).toEqual([]);
       await expect(page.locator('#perf-readout')).toHaveCount(0);
-      expect(await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /perf/i.test(new URL(e.name).pathname)).length)).toBe(0);
+      expect(
+        await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /perf/i.test(new URL(e.name).pathname)).length),
+      ).toBe(0);
     });
   }
 });
@@ -239,10 +241,10 @@ test.describe('the readout on screen', () => {
       expect(overlaps(box, left), 'over the bottom-left buttons').toBe(false);
       expect(overlaps(box, right), 'over the bottom-right button').toBe(false);
       // The countdown is still what sits at its own centre.
-      const onTop = await page.evaluate(
-        ({ x, y }) => document.elementFromPoint(x, y)?.id,
-        { x: countdown.x + countdown.width / 2, y: countdown.y + countdown.height / 2 },
-      );
+      const onTop = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, {
+        x: countdown.x + countdown.width / 2,
+        y: countdown.y + countdown.height / 2,
+      });
       expect(onTop).toBe('countdown');
       const style = await page.locator('#perf-readout').evaluate((el) => {
         const s = getComputedStyle(el);

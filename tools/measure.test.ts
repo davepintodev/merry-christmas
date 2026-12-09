@@ -5,8 +5,8 @@ import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { brotliSize, measureDir } from './measure.ts';
 import { useTempDirs } from '../tests/helpers/temp.ts';
+import { brotliSize, measureDir } from './measure.ts';
 
 const tempDir = useTempDirs('xmas-caps-');
 
@@ -53,7 +53,7 @@ describe('measureDir', () => {
 
   it('lists nested files with sorted POSIX-relative paths and Brotli sizes', () => {
     const dir = tempDir();
-    const index = new TextEncoder().encode('<html>' + 'x'.repeat(5_000) + '</html>');
+    const index = new TextEncoder().encode(`<html>${'x'.repeat(5_000)}</html>`);
     const scene = randomBytes(2_000);
     const preview = randomBytes(1_000);
     const headers = new TextEncoder().encode('/*\n  X-Frame-Options: DENY\n');

@@ -2,11 +2,11 @@
 // `glassApart` that leaves the glass out of the picture and shows the open backdrop
 // where it stood. Fixtures follow lean.test.ts.
 import { describe, expect, it } from 'vitest';
-import { sceneFrame, type SceneInput } from './frame.ts';
-import { BASE_SINK } from './globe.ts';
-import { glassLayer } from './glass-layer.ts';
-import { pictureWithOpenBackdrop } from './backdrop-lean.ts';
 import { steady } from '../../tests/helpers/phase.ts';
+import { pictureWithOpenBackdrop } from './backdrop-lean.ts';
+import { type SceneInput, sceneFrame } from './frame.ts';
+import { glassLayer } from './glass-layer.ts';
+import { BASE_SINK } from './globe.ts';
 
 const W = 400;
 const H = 260;

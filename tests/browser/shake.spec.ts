@@ -4,7 +4,7 @@
 // tap does (granted, refused, silent, no tap needed) is covered by the unit tests. Motion is pretended: a fake
 // DeviceMotionEvent is defined before the page runs.
 // Determinism: as in pause.spec.ts, the page runs on Playwright's fake clock.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
 
@@ -57,16 +57,26 @@ async function boot(page: Page, viewport = VIEWPORT, now = NOW): Promise<void> {
   await page.clock.pauseAt(new Date(start.getTime() + SETTLE_MS));
   release();
   await page.waitForTimeout(300);
-  for (let k = 0; k < 400 && !(await page.evaluate(() => Boolean(document.querySelector<HTMLCanvasElement>('canvas#scene')?.style.width))); k++) {
+  for (
+    let k = 0;
+    k < 400 && !(await page.evaluate(() => Boolean(document.querySelector<HTMLCanvasElement>('canvas#scene')?.style.width)));
+    k++
+  ) {
     await page.clock.runFor(STEP_MS);
     await page.waitForTimeout(20);
   }
 }
 
-const state = (page: Page) => page.evaluate(() => ({ listening: (window as never as Record<string, number>).__listening!, asked: (window as never as Record<string, number>).__asked! }));
+const state = (page: Page) =>
+  page.evaluate(() => ({
+    listening: (window as never as Record<string, number>).__listening!,
+    asked: (window as never as Record<string, number>).__asked!,
+  }));
 const shakeButton = (page: Page) => page.getByRole('button', { name: SHAKE_NAME, exact: true });
 
-test('where a tap is needed the button is shown from the start, named, with a tap area of 44 pixels or more, and nothing listens yet', async ({ page }) => {
+test('where a tap is needed the button is shown from the start, named, with a tap area of 44 pixels or more, and nothing listens yet', async ({
+  page,
+}) => {
   await pretend(page);
   await boot(page);
   await expect(shakeButton(page)).toBeVisible();
@@ -78,7 +88,14 @@ test('where a tap is needed the button is shown from the start, named, with a ta
 
 /** The phone sizes the ticket names, with each one's real device pixel ratio (a new context per size: setViewportSize alone stays at 1). */
 const PHONES = [
-  [320, 568, 2], [375, 667, 2], [390, 600, 3], [390, 664, 3], [393, 727, 2.75], [430, 739, 3], [360, 700, 3], [412, 839, 2.625],
+  [320, 568, 2],
+  [375, 667, 2],
+  [390, 600, 3],
+  [390, 664, 3],
+  [393, 727, 2.75],
+  [430, 739, 3],
+  [360, 700, 3],
+  [412, 839, 2.625],
 ] as const;
 const NIGHT = NOW;
 const PHASE_TIMES = ['2026-12-01T07:00:00', '2026-12-01T12:00:00', '2026-12-01T18:00:00', '2026-12-25T10:00:00'];
@@ -86,7 +103,9 @@ const PHASE_TIMES = ['2026-12-01T07:00:00', '2026-12-01T12:00:00', '2026-12-01T1
 for (const [width, height, dpr] of PHONES) {
   const times = (width === 390 && height === 600) || width === 320 ? [NIGHT, ...PHASE_TIMES] : [NIGHT];
   for (const now of times) {
-    test(`XMAS-125: at ${width}x${height}@${dpr} (${now}) the drawn sign sits under the base, its 44-pixel tap area clear of sound and pause, inside the viewport`, async ({ browser }) => {
+    test(`XMAS-125: at ${width}x${height}@${dpr} (${now}) the drawn sign sits under the base, its 44-pixel tap area clear of sound and pause, inside the viewport`, async ({
+      browser,
+    }) => {
       const viewport = { width, height };
       const context = await browser.newContext({ viewport, deviceScaleFactor: dpr });
       const page = await context.newPage();
@@ -110,7 +129,10 @@ for (const [width, height, dpr] of PHONES) {
       expect(b.height).toBeGreaterThanOrEqual(44);
       for (const id of ['sound', 'pause']) {
         const o = (await page.locator(`button#${id}`).boundingBox())!;
-        expect(b.x >= o.x + o.width || o.x >= b.x + b.width || b.y >= o.y + o.height || o.y >= b.y + b.height, `${id} ${JSON.stringify(o)}`).toBe(true);
+        expect(
+          b.x >= o.x + o.width || o.x >= b.x + b.width || b.y >= o.y + o.height || o.y >= b.y + b.height,
+          `${id} ${JSON.stringify(o)}`,
+        ).toBe(true);
       }
       await context.close();
     });
@@ -135,6 +157,9 @@ for (const viewport of [VIEWPORT, { width: 1920, height: 1130 }]) {
     // Distance from the globe's centre to the nearest point of the button's box.
     const nx = Math.min(Math.max(gx, b.x), b.x + b.width);
     const ny = Math.min(Math.max(gy, b.y), b.y + b.height);
-    expect(Math.hypot(nx - gx, ny - gy), `button ${JSON.stringify(b)}, globe centre ${gx},${gy} radius ${radius * scale}`).toBeGreaterThanOrEqual(radius * scale);
+    expect(
+      Math.hypot(nx - gx, ny - gy),
+      `button ${JSON.stringify(b)}, globe centre ${gx},${gy} radius ${radius * scale}`,
+    ).toBeGreaterThanOrEqual(radius * scale);
   });
 }

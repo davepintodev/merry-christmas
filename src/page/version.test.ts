@@ -38,5 +38,4 @@ describe('currentVersion', () => {
     setVersionSource(() => 'every second frame');
     expect(currentVersion()).toBe('every second frame');
   });
-
 });

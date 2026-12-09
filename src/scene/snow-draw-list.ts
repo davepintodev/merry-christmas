@@ -7,7 +7,7 @@
 // Resting flakes lie on the floor disc: each is drawn at y + z * 0.3. Nothing
 // here reads the clock or randomness: the time comes in as input.
 import type { SceneLayout } from './frame.ts';
-import { GLASS_LIMIT, type Flake, type GlobeSnow } from './snow.ts';
+import { type Flake, GLASS_LIMIT, type GlobeSnow } from './snow.ts';
 
 /** One flake's drawing: where its centre is, its colour, the pixels it covers from its own pixel, and its depth. */
 export interface SnowStep {
@@ -45,8 +45,20 @@ const JUMP_LIMIT = 40;
 /** Offsets from a flake's pixel: the centre alone, a plus (centre and four orthogonal arms), and an X (centre and four diagonal arms). */
 type Shape = readonly (readonly [number, number])[];
 const SINGLE: Shape = [[0, 0]];
-const PLUS: Shape = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
-const CROSS: Shape = [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+const PLUS: Shape = [
+  [0, 0],
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
+const CROSS: Shape = [
+  [0, 0],
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+];
 
 /** A flake tumbles only while it is free, and only in the nearest share of the depth z it is drawn at. */
 function tumbles(f: Flake, z: number): boolean {
@@ -115,7 +127,15 @@ function placeAt(f: Flake, previous: Flake | undefined, fraction: number, turnSt
  * given, is the list written and returned, its step objects reused, so a frame
  * makes none anew.
  */
-export function snowDrawList(snow: GlobeSnow, previous: GlobeSnow | undefined, fraction: number, side: 'behind' | 'front', time = 0, into: SnowStep[] = [], turnStep = 0): SnowStep[] {
+export function snowDrawList(
+  snow: GlobeSnow,
+  previous: GlobeSnow | undefined,
+  fraction: number,
+  side: 'behind' | 'front',
+  time = 0,
+  into: SnowStep[] = [],
+  turnStep = 0,
+): SnowStep[] {
   const colour = side === 'behind' ? BEHIND : WHITE;
   const turn = Number.isFinite(turnStep) ? turnStep : 0;
   const air = snow.airTurn ?? 0;
@@ -152,7 +172,14 @@ function put(picture: Uint32Array, width: number, height: number, x: number, y: 
  * earlier ones; anything off the picture is skipped. Throws a RangeError for a
  * zoom that is not a whole number of at least 1, or a picture of the wrong size.
  */
-export function renderSnowSteps(picture: Uint32Array, width: number, layout: SceneLayout, steps: readonly SnowStep[], zoom: number, size = 1): void {
+export function renderSnowSteps(
+  picture: Uint32Array,
+  width: number,
+  layout: SceneLayout,
+  steps: readonly SnowStep[],
+  zoom: number,
+  size = 1,
+): void {
   if (!Number.isInteger(zoom) || zoom < 1) throw new RangeError(`zoom must be a whole number of at least 1, got ${zoom}`);
   if (!Number.isInteger(size) || size < 1) throw new RangeError(`size must be a whole number of at least 1, got ${size}`);
   const side = width * zoom;

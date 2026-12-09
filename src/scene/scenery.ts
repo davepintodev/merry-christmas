@@ -84,7 +84,15 @@ const BUNNY_ROWS = [
 ];
 export const BUNNY_SIZE = { width: 14, height: BUNNY_ROWS.length };
 export function bunny(put: Put, x: number, bottom: number): void {
-  stamp(put, x, bottom - BUNNY_ROWS.length + 1, BUNNY_ROWS, { o: C.OUTLINE, B: C.BUNNY, L: C.BUNNY_LIGHT, p: C.PINK, e: C.EYE, n: C.PINK, c: C.PINK });
+  stamp(put, x, bottom - BUNNY_ROWS.length + 1, BUNNY_ROWS, {
+    o: C.OUTLINE,
+    B: C.BUNNY,
+    L: C.BUNNY_LIGHT,
+    p: C.PINK,
+    e: C.EYE,
+    n: C.PINK,
+    c: C.PINK,
+  });
   for (let dx = 1; dx <= 12; dx++) put(x + dx, bottom + 1, C.FLOOR_SHADE);
   // A carrot beside it.
   stamp(put, x + 15, bottom - 3, ['.gg', 'CCC', '.CC', '..C'], { g: C.WREATH, C: C.CARROT });
@@ -103,7 +111,15 @@ const BUNNY_SHORT_ROWS = [0, 1, 3, 4, 5, 6, 7, 8, 9, 11, 12].map((i) => BUNNY_RO
 export function bunnyFacingLeft(put: Put, x: number, bottom: number, short: boolean): void {
   const rows = short ? BUNNY_SHORT_ROWS : BUNNY_ROWS;
   const mirrored: Put = (px, py, code) => put(2 * x + BUNNY_SIZE.width - 1 - px, py, code);
-  stamp(mirrored, x, bottom - rows.length + 1, rows, { o: C.OUTLINE, B: C.BUNNY, L: C.BUNNY_LIGHT, p: C.PINK, e: C.EYE, n: C.PINK, c: C.PINK });
+  stamp(mirrored, x, bottom - rows.length + 1, rows, {
+    o: C.OUTLINE,
+    B: C.BUNNY,
+    L: C.BUNNY_LIGHT,
+    p: C.PINK,
+    e: C.EYE,
+    n: C.PINK,
+    c: C.PINK,
+  });
   for (let dx = 1; dx <= 12; dx++) put(x + dx, bottom + 1, C.FLOOR_SHADE);
 }
 
@@ -126,7 +142,8 @@ export function fence(put: Put, x: number, panels: number, groundAt: (x: number)
     if (p === 0) stamp(put, px, g - 14, ['.o.', 'oBo', 'oBo', '.o.'], { o: C.OUTLINE, B: C.BULB });
     if (p === 0) put(px + 1, g - 10, C.OUTLINE);
     if (p === 1) stamp(put, px - 1, g - 12, ['R.R', '.R.'], { R: C.RED });
-    if (p === panels) stamp(put, px - 2, g - 14, ['w...w', 'wwwww', 'wEwEw', 'wwcww', '.wbw.'], { w: C.OWL, E: C.BULB, c: C.CARROT, b: C.BELLY });
+    if (p === panels)
+      stamp(put, px - 2, g - 14, ['w...w', 'wwwww', 'wEwEw', 'wwcww', '.wbw.'], { w: C.OWL, E: C.BULB, c: C.CARROT, b: C.BELLY });
   }
 }
 
@@ -137,7 +154,8 @@ export function bird(put: Put, x: number, y: number): void {
 
 /** Three small gift boxes with ribbons and bows at a tree's foot; x is the tree's trunk column, bottom the ground row. */
 export function gifts(put: Put, x: number, bottom: number): void {
-  const box = (dx: number, rows: readonly string[], colour: number): void => stamp(put, x + dx, bottom - rows.length + 1, rows, { b: colour, R: C.RED, g: C.BULB, o: C.OUTLINE });
+  const box = (dx: number, rows: readonly string[], colour: number): void =>
+    stamp(put, x + dx, bottom - rows.length + 1, rows, { b: colour, R: C.RED, g: C.BULB, o: C.OUTLINE });
   box(-9, ['.R.R.', '..R..', 'obRbo', 'obRbo', 'obRbo'], C.BLUE);
   box(4, ['.g.g.', '..g..', 'obgbo', 'obgbo', 'ooooo'], C.GREEN);
   box(9, ['.R.R', '..R.', 'bbRb', 'bbRb'], C.RED);

@@ -5,7 +5,7 @@
 // toRgba(picture, out) turns the engine's 0xRRGGBB colour numbers into the
 // canvas's RGBA bytes, fully opaque.
 import { describe, expect, it } from 'vitest';
-import { sceneFrame, sceneLayout, type SceneInput, type SceneLayout } from '../scene/frame.ts';
+import { type SceneInput, type SceneLayout, sceneFrame, sceneLayout } from '../scene/frame.ts';
 import { makeFrameSource, toRgba } from './frames.ts';
 
 const NIGHT = { from: 'purple-night', to: 'purple-night', share: 0 } as const;
@@ -139,12 +139,7 @@ describe('toRgba', () => {
     const out = new Uint8ClampedArray(picture.length * 4);
     toRgba(picture, out);
     expect(Array.from(out)).toEqual([
-      255, 0, 0, 255,
-      0, 255, 0, 255,
-      0, 0, 255, 255,
-      0x12, 0x34, 0x56, 255,
-      0, 0, 0, 255,
-      255, 255, 255, 255,
+      255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 0x12, 0x34, 0x56, 255, 0, 0, 0, 255, 255, 255, 255, 255,
     ]);
   });
 

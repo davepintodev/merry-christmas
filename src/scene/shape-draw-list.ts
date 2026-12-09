@@ -7,10 +7,10 @@
 // drawn under the bodies and clipped to the floor disc.
 import type { Drawing } from '../shared/art.generated.ts';
 import type { SceneLayout } from './frame.ts';
-import { paintSantaStep } from './santa-step.ts';
 import { santaNearness, santaPlacement, santaSprite } from './santa.ts';
-import { globeShapes, projectShape, wrapTurn, type GlobeShape } from './shapes.ts';
-import { faceAxes, nearness, paintShadows, paintShape, shadowPolygon, shapesFarFirst, type FaceDraw } from './shapes-draw.ts';
+import { paintSantaStep } from './santa-step.ts';
+import { type GlobeShape, globeShapes, projectShape, wrapTurn } from './shapes.ts';
+import { type FaceDraw, faceAxes, nearness, paintShadows, paintShape, shadowPolygon, shapesFarFirst } from './shapes-draw.ts';
 
 /** Santa as one sprite: his trot drawing, its centre relative to the globe's centre in art units (unrounded), squeezed across and mirrored as he flies. */
 export interface SantaDraw {
@@ -126,7 +126,19 @@ export function shadowDrawList(turn: number, shapes: readonly GlobeShape[] = glo
  * same shade and strength drawShapes uses for the shadows on the art grid. The
  * picture is laid out as renderDrawList's, and the zoom and size are checked the same way.
  */
-export function renderShadowSteps(picture: Uint32Array, width: number, layout: SceneLayout, steps: readonly ShadowStep[], zoom: number): void {
+export function renderShadowSteps(
+  picture: Uint32Array,
+  width: number,
+  layout: SceneLayout,
+  steps: readonly ShadowStep[],
+  zoom: number,
+): void {
   const side = checkPicture(picture, width, layout, zoom);
-  paintShadows(picture, side, layout, steps.map((step) => step.polygon), zoom);
+  paintShadows(
+    picture,
+    side,
+    layout,
+    steps.map((step) => step.polygon),
+    zoom,
+  );
 }

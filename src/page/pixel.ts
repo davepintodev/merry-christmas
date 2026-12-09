@@ -11,9 +11,10 @@
 // the countdown script imports this module, and it must not pull the engine
 // (and the scene art it loads) into the page. pixel.test.ts pins the copies to
 // scene/frame.ts's GLOBE_RADIUS and MIN_HEIGHT.
+
+import { countdownFrame } from '../countdown/render.ts';
 import type { TimeLeft } from '../shared/clock.ts';
 import { SKY_ABOVE } from '../shared/sky.ts';
-import { countdownFrame } from '../countdown/render.ts';
 
 /** The globe's width in art pixels: twice GLOBE_RADIUS in scene/frame.ts. */
 const GLOBE_WIDTH = 2 * 56;
@@ -86,8 +87,11 @@ function digitScaleFor(width: number, left?: TimeLeft): { digitScale: number; ti
   const room = width - 2 * SIDE_MARGIN;
   // The full size 4 still needs room for the widest reading: it only sits under the window's top on a wide
   // window, and a two-digit day there must not grow the frame into the globe (a 600 px tablet).
-  const rung = DIGIT_SCALES.find((entry) =>
-    (left === undefined || entry.digitScale === 4 ? entry.width : countdownFrame(left, true, entry.digitScale, entry.tight).width) <= room);
+  const rung = DIGIT_SCALES.find(
+    (entry) =>
+      (left === undefined || entry.digitScale === 4 ? entry.width : countdownFrame(left, true, entry.digitScale, entry.tight).width) <=
+      room,
+  );
   return rung === undefined ? { digitScale: 1, tight: false } : { digitScale: rung.digitScale, tight: rung.tight };
 }
 

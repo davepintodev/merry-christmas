@@ -5,9 +5,9 @@
 // is worked out here in art pixels, from the layout alone, so the page's button and the scene's bunny agree on it.
 // Its colours are master colours per phase, mixed through a phase blend as the backdrop mixes its own.
 import { mixHex } from '../countdown/colours.ts';
-import { SHAKE_TEXT } from '../shared/copy.ts';
 import type { PhaseName, PhaseReading } from '../shared/clock.ts';
-import { glyph, glyphWidth, GLYPH_HEIGHT } from '../shared/font.ts';
+import { SHAKE_TEXT } from '../shared/copy.ts';
+import { GLYPH_HEIGHT, glyph, glyphWidth } from '../shared/font.ts';
 import type { Rect, SceneLayout } from './frame.ts';
 import type { BunnySpot } from './scenery.ts';
 
@@ -92,17 +92,42 @@ export interface SignInks {
 /** Each phase's master colours: wood toned like the backdrop's logs, its snow and floor shade, warm words. */
 const INKS: Record<PhaseName, SignInks> = {
   dawn: { outline: '#2a1a4a', board: '#8a5a58', lit: '#a87462', shade: '#6a3c48', text: '#fff3b0', snow: '#fff0f6', ground: '#f0cfe0' },
-  'frosty-morning': { outline: '#380d2a', board: '#9a6448', lit: '#b8805a', shade: '#74463a', text: '#fff3b0', snow: '#ffffff', ground: '#c9e4f9' },
+  'frosty-morning': {
+    outline: '#380d2a',
+    board: '#9a6448',
+    lit: '#b8805a',
+    shade: '#74463a',
+    text: '#fff3b0',
+    snow: '#ffffff',
+    ground: '#c9e4f9',
+  },
   sunset: { outline: '#2a1638', board: '#7a3a4c', lit: '#9a5060', shade: '#5a2840', text: '#fff3b0', snow: '#ffd9c8', ground: '#f4cfe0' },
-  'purple-night': { outline: '#0b1026', board: '#5a4060', lit: '#74567a', shade: '#40304c', text: '#ffe08a', snow: '#c4d8f0', ground: '#c3cef2' },
+  'purple-night': {
+    outline: '#0b1026',
+    board: '#5a4060',
+    lit: '#74567a',
+    shade: '#40304c',
+    text: '#ffe08a',
+    snow: '#c4d8f0',
+    ground: '#c3cef2',
+  },
 };
 
 /** The sign's colours in a phase reading: each mixed from the one phase to the next by the blend's share (mixHex, as the backdrop). */
 export function signInks(reading: PhaseReading): SignInks {
   const a = INKS[reading.from];
   const b = INKS[reading.to];
-  const mix = (key: keyof SignInks): string => (reading.share <= 0 || reading.from === reading.to ? a[key] : mixHex(a[key], b[key], reading.share));
-  return { outline: mix('outline'), board: mix('board'), lit: mix('lit'), shade: mix('shade'), text: mix('text'), snow: mix('snow'), ground: mix('ground') };
+  const mix = (key: keyof SignInks): string =>
+    reading.share <= 0 || reading.from === reading.to ? a[key] : mixHex(a[key], b[key], reading.share);
+  return {
+    outline: mix('outline'),
+    board: mix('board'),
+    lit: mix('lit'),
+    shade: mix('shade'),
+    text: mix('text'),
+    snow: mix('snow'),
+    ground: mix('ground'),
+  };
 }
 
 /** The sign's picture: one colour per art pixel of `place.box`, row by row; '' is clear. */
@@ -151,7 +176,10 @@ export function signPicture(place: SignPlace, ink: SignInks): SignPicture {
   }
   // Snow lying along the top, two lumps over it, and a nail at each end.
   for (let dx = 1; dx < w - 1; dx++) put(at.x + dx, at.y + 1, ink.snow);
-  for (const [a, b] of [[4, 9], [w - 14, w - 6]] as const) {
+  for (const [a, b] of [
+    [4, 9],
+    [w - 14, w - 6],
+  ] as const) {
     for (let dx = a; dx <= b; dx++) {
       put(at.x + dx, at.y, ink.snow);
       put(at.x + dx, at.y - 1, ink.outline);

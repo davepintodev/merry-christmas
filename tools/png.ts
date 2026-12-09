@@ -144,10 +144,5 @@ export function encodePng(width: number, height: number, rgba: Uint8Array): Uint
   view.setUint32(4, height);
   ihdr[8] = 8; // bit depth
   ihdr[9] = 6; // colour type: RGBA
-  return concat([
-    SIGNATURE,
-    chunk('IHDR', ihdr),
-    chunk('IDAT', new Uint8Array(deflateSync(raw))),
-    chunk('IEND', new Uint8Array()),
-  ]);
+  return concat([SIGNATURE, chunk('IHDR', ihdr), chunk('IDAT', new Uint8Array(deflateSync(raw))), chunk('IEND', new Uint8Array())]);
 }

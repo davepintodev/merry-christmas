@@ -12,12 +12,15 @@ import path from 'node:path';
 import { makeSnowRuntime } from '../src/page/snow-runtime.ts';
 import type { SceneInput } from '../src/scene/frame.ts';
 import type { PhaseName } from '../src/shared/clock.ts';
-import { fineFrame, type FineRgba } from './fine-frames.ts';
+import { type FineRgba, fineFrame } from './fine-frames.ts';
 import { decodePng, encodePng } from './png.ts';
 import { renderPreview } from './preview-image.ts';
 
 /** One reference picture: stored as tests/frames/<name>.png. */
-export interface ReferenceFrame { name: string; input: SceneInput }
+export interface ReferenceFrame {
+  name: string;
+  input: SceneInput;
+}
 
 /** The picture size, seed and pretend clock every reference shares. */
 const SIZE = { width: 130, height: 260 };

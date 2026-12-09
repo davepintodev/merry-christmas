@@ -4,8 +4,18 @@
 // (phases and blends). Import-free and reading local Date methods fresh on
 // every call, so the countdown script and the scene bundle can share it.
 export type PhaseName = 'dawn' | 'frosty-morning' | 'sunset' | 'purple-night';
-export interface TimeLeft { christmasDay: boolean; days: number; hours: number; minutes: number; seconds: number }
-export interface PhaseReading { from: PhaseName; to: PhaseName; share: number }
+export interface TimeLeft {
+  christmasDay: boolean;
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+export interface PhaseReading {
+  from: PhaseName;
+  to: PhaseName;
+  share: number;
+}
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

@@ -59,6 +59,9 @@ export function formatTable(results: readonly CapResult[]): string {
   const rows = results.map((r) => [r.name, String(r.files), String(r.bytes), String(r.limitBytes), r.pass ? 'pass' : 'FAIL']);
   const widths = COLUMNS.map((column, i) => Math.max(column.length, ...rows.map((row) => row[i]?.length ?? 0)));
   const line = (cells: readonly string[]): string =>
-    cells.map((cell, i) => cell.padEnd(widths[i] ?? cell.length)).join('  ').trimEnd();
+    cells
+      .map((cell, i) => cell.padEnd(widths[i] ?? cell.length))
+      .join('  ')
+      .trimEnd();
   return [COLUMNS, ...rows].map(line).join('\n');
 }

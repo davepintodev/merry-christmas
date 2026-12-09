@@ -7,12 +7,12 @@
 // Determinism: as in drag.spec.ts, each run is on Playwright's fake clock, so the
 // page's requestAnimationFrame and timers move only when a test runs the clock, and
 // the same steps draw the same pictures. A picture is a hash of a canvas's pixels.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { masterColours } from '../../art/colours.ts';
 import { GREETING } from '../../src/countdown/announce.ts';
-import { drawings } from '../../src/shared/art.generated.ts';
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
+import { drawings } from '../../src/shared/art.generated.ts';
 
 const NOW = '2026-12-01T22:00:00';
 const START = new Date(2026, 11, 1, 22, 0, 0);
@@ -23,7 +23,10 @@ const STEP_MS = 16; // Playwright's fake requestAnimationFrame interval
 const SETTLE_MS = 30_000;
 
 /** Opens the page at the pretend clock's time, lets the scene draw its first frame, and leaves the fake clock paused. */
-async function boot(page: Page, { now = NOW, start = START, viewport = VIEWPORT }: { now?: string; start?: Date; viewport?: { width: number; height: number } } = {}): Promise<void> {
+async function boot(
+  page: Page,
+  { now = NOW, start = START, viewport = VIEWPORT }: { now?: string; start?: Date; viewport?: { width: number; height: number } } = {},
+): Promise<void> {
   await page.setViewportSize(viewport);
   await page.clock.install({ time: start });
   // The fake clock runs by itself until it is paused, so the scene file is held back until the clock is paused.

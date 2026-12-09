@@ -4,12 +4,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { sceneLayout } from '../src/scene/frame.ts';
 import { BASE_WIDTH } from '../src/scene/base-fine.ts';
+import { sceneLayout } from '../src/scene/frame.ts';
+import { useTempDirs } from '../tests/helpers/temp.ts';
 import { referenceProblems, updateReferences } from './frames.ts';
 import { decodePng } from './png.ts';
 import { PREVIEW_HEIGHT, PREVIEW_WIDTH, PREVIEW_ZOOM, renderPreview } from './preview-image.ts';
-import { useTempDirs } from '../tests/helpers/temp.ts';
 
 const tempDir = useTempDirs('xmas-preview-');
 

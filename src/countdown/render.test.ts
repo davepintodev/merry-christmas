@@ -4,15 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TimeLeft } from '../shared/clock.ts';
 import { glyph, glyphWidth } from '../shared/font.ts';
-import {
-  countdownFrame,
-  DIGIT_PIXEL,
-  type Frame,
-  LABEL_PIXEL,
-  SHADOW_PIXEL,
-  SKY_PIXEL,
-  TITLE_PIXEL,
-} from './render.ts';
+import { countdownFrame, DIGIT_PIXEL, type Frame, LABEL_PIXEL, SHADOW_PIXEL, SKY_PIXEL, TITLE_PIXEL } from './render.ts';
 
 const left = (days: number, hours: number, minutes: number, seconds: number): TimeLeft => ({
   christmasDay: false,
@@ -24,7 +16,12 @@ const left = (days: number, hours: number, minutes: number, seconds: number): Ti
 const CHRISTMAS: TimeLeft = { christmasDay: true, days: 0, hours: 0, minutes: 0, seconds: 0 };
 const ZERO = left(0, 0, 0, 0);
 
-interface Box { x: number; y: number; w: number; h: number }
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 function at(f: Frame, x: number, y: number): number {
   return f.pixels[y * f.width + x] ?? -1;
@@ -102,9 +99,7 @@ function digitCells(s: number): { x: number; y: number }[] {
 }
 
 function readDigits(f: Frame, s: number, cells: { x: number; y: number }[]): string {
-  return cells
-    .map(({ x, y }) => [...'0123456789'].find((d) => matchesAt(f, d, s, x, y)) ?? '?')
-    .join('');
+  return cells.map(({ x, y }) => [...'0123456789'].find((d) => matchesAt(f, d, s, x, y)) ?? '?').join('');
 }
 
 describe('countdownFrame: shape of the frame', () => {
@@ -167,7 +162,6 @@ describe('countdownFrame: layout', () => {
       }
     });
   });
-
 });
 
 describe('countdownFrame: digits', () => {
@@ -272,7 +266,10 @@ describe('countdownFrame: colon blink', () => {
     const top = cells[0]?.y ?? 0;
     const gaps = [1, 3, 5].map((i) => [(cells[i]?.x ?? 0) + 3 * s, cells[i + 1]?.x ?? 0] as const);
     for (const { x, y } of changed) {
-      expect(gaps.some(([a, b]) => x >= a && x < b), `x=${x}`).toBe(true);
+      expect(
+        gaps.some(([a, b]) => x >= a && x < b),
+        `x=${x}`,
+      ).toBe(true);
       expect(y >= top && y < top + 5 * s, `y=${y}`).toBe(true);
     }
     for (const [a, b] of gaps) expect(changed.some(({ x }) => x >= a && x < b)).toBe(true);
@@ -565,27 +562,30 @@ describe('countdownFrame: digitScale', () => {
 });
 
 describe('countdownFrame: roles and drop shadow (XMAS-73)', () => {
-  it.each([1, 2, 3, 4])('digitScale %i: gives title role 3, labels role 2, digits and colons role 1, and a +1,+1 shadow on digits only', (d) => {
-    const f = countdownFrame(left(24, 13, 7, 42), false, d);
-    const on = countdownFrame(left(24, 13, 7, 42), true, d);
-    const digitsTop = 7;
-    const labelsTop = digitsTop + 5 * d + 2;
-    for (let y = 0; y < f.height; y++) {
-      for (let x = 0; x < f.width; x++) {
-        const p = at(f, x, y);
-        if (y < 5) expect([SKY_PIXEL, TITLE_PIXEL]).toContain(p);
-        else if (y >= labelsTop) expect([SKY_PIXEL, LABEL_PIXEL]).toContain(p);
-        else if (y >= digitsTop && y <= digitsTop + 5 * d) {
-          const wantShadow = x > 0 && y > digitsTop && at(f, x - 1, y - 1) === DIGIT_PIXEL && p !== DIGIT_PIXEL;
-          expect(p, `(${x},${y}) at scale ${d}`).toBe(wantShadow ? SHADOW_PIXEL : p === DIGIT_PIXEL ? DIGIT_PIXEL : SKY_PIXEL);
-        } else {
-          expect(p).toBe(SKY_PIXEL);
+  it.each([1, 2, 3, 4])(
+    'digitScale %i: gives title role 3, labels role 2, digits and colons role 1, and a +1,+1 shadow on digits only',
+    (d) => {
+      const f = countdownFrame(left(24, 13, 7, 42), false, d);
+      const on = countdownFrame(left(24, 13, 7, 42), true, d);
+      const digitsTop = 7;
+      const labelsTop = digitsTop + 5 * d + 2;
+      for (let y = 0; y < f.height; y++) {
+        for (let x = 0; x < f.width; x++) {
+          const p = at(f, x, y);
+          if (y < 5) expect([SKY_PIXEL, TITLE_PIXEL]).toContain(p);
+          else if (y >= labelsTop) expect([SKY_PIXEL, LABEL_PIXEL]).toContain(p);
+          else if (y >= digitsTop && y <= digitsTop + 5 * d) {
+            const wantShadow = x > 0 && y > digitsTop && at(f, x - 1, y - 1) === DIGIT_PIXEL && p !== DIGIT_PIXEL;
+            expect(p, `(${x},${y}) at scale ${d}`).toBe(wantShadow ? SHADOW_PIXEL : p === DIGIT_PIXEL ? DIGIT_PIXEL : SKY_PIXEL);
+          } else {
+            expect(p).toBe(SKY_PIXEL);
+          }
+          // Blinking colons add only DIGIT_PIXEL and never SHADOW_PIXEL.
+          if (at(on, x, y) !== p) expect([p, at(on, x, y)]).toEqual([SKY_PIXEL, DIGIT_PIXEL]);
         }
-        // Blinking colons add only DIGIT_PIXEL and never SHADOW_PIXEL.
-        if (at(on, x, y) !== p) expect([p, at(on, x, y)]).toEqual([SKY_PIXEL, DIGIT_PIXEL]);
       }
-    }
-  });
+    },
+  );
 
   it.each([1, 2, 3, 4])('digitScale %i: gives the greeting a +1,+1 drop shadow that stays inside the frame', (d) => {
     const f = countdownFrame(CHRISTMAS, true, d);
@@ -613,7 +613,7 @@ describe('countdownFrame: the tight frame (XMAS-128)', () => {
   /** The [start, end) column runs where the digit band holds a pixel (of a role, when given). */
   const runs = (f: Frame, role?: number): [number, number][] => {
     const out: [number, number][] = [];
-    for (let x = 0; x < f.width; x++) if (band(f, x, role)) (out.at(-1)?.[1] === x ? (out.at(-1)![1] = x + 1) : out.push([x, x + 1]));
+    for (let x = 0; x < f.width; x++) if (band(f, x, role)) out.at(-1)?.[1] === x ? (out.at(-1)![1] = x + 1) : out.push([x, x + 1]);
     return out;
   };
 

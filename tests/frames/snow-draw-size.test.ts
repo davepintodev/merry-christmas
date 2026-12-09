@@ -12,7 +12,13 @@ const CX = LAYOUT.globe.cx;
 const CY = LAYOUT.globe.cy;
 const WHITE = 0xffffff;
 const RED = 0xff0000;
-const PLUS: SnowStep['shape'] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+const PLUS: SnowStep['shape'] = [
+  [0, 0],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
 
 function step(x: number, y: number, colour = WHITE, shape: SnowStep['shape'] = [[0, 0]]): SnowStep {
   return { x, y, colour, shape, depth: 1 };

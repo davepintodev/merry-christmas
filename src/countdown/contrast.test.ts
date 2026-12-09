@@ -4,7 +4,7 @@
 // skyAndInk, so it checks the colours the page really draws. Snow is not counted.
 import { describe, expect, it } from 'vitest';
 import { colours, phaseColours } from '../../art/colours.ts';
-import { phaseAt, type PhaseName } from '../shared/clock.ts';
+import { type PhaseName, phaseAt } from '../shared/clock.ts';
 import { skyAndInk } from './colours.ts';
 import { contrast, relativeLuminance } from './contrast.ts';
 
@@ -21,10 +21,7 @@ const MIN_RATIO = 4.5;
 
 function expectReadable(where: string, sky: string, ink: string): void {
   const ratio = contrast(sky, ink);
-  expect(
-    ratio,
-    `${where}: ink ${ink} on sky ${sky} is ${ratio.toFixed(2)}:1, needs ${MIN_RATIO}:1`,
-  ).toBeGreaterThanOrEqual(MIN_RATIO);
+  expect(ratio, `${where}: ink ${ink} on sky ${sky} is ${ratio.toFixed(2)}:1, needs ${MIN_RATIO}:1`).toBeGreaterThanOrEqual(MIN_RATIO);
 }
 
 const ROLES = ['ink', 'label', 'title'] as const;
@@ -35,9 +32,7 @@ describe('countdown ink contrast (spec 6.6)', () => {
     for (const role of ROLES) expectReadable(`${phase} ${role}`, reading.sky, reading[role]);
   });
 
-  const blendPoints = BLEND_PAIRS.flatMap(([from, to]) =>
-    TENTHS.map((share) => [from, to, share] as [PhaseName, PhaseName, number]),
-  );
+  const blendPoints = BLEND_PAIRS.flatMap(([from, to]) => TENTHS.map((share) => [from, to, share] as [PhaseName, PhaseName, number]));
   it.each(blendPoints)('reaches 4.5:1 on %s->%s at %s', (from, to, share) => {
     const reading = skyAndInk({ from, to, share });
     for (const role of ROLES) expectReadable(`${from}->${to} at ${share} (${role})`, reading.sky, reading[role]);
@@ -78,9 +73,7 @@ describe('countdown ink contrast, every second of a blend', () => {
   it.each(BLEND_PAIRS)('reaches 4.5:1 at every second of %s->%s for every role', (from, to) => {
     const points = perSecond(from, to);
     for (const role of ROLES) {
-      const low = points
-        .map((p) => ({ ...p, ratio: contrast(p.sky, p[role]) }))
-        .filter((p) => p.ratio < MIN_RATIO);
+      const low = points.map((p) => ({ ...p, ratio: contrast(p.sky, p[role]) })).filter((p) => p.ratio < MIN_RATIO);
       const worst = low.reduce<(typeof low)[number] | undefined>((w, p) => (!w || p.ratio < w.ratio ? p : w), undefined);
       const message = worst
         ? `${from}->${to} (${role}): ${low.length} s below ${MIN_RATIO}:1 (first at ${low[0]!.share.toFixed(4)}); ` +
@@ -131,7 +124,10 @@ describe('countdown ink contrast, every second of a blend', () => {
           const step = Math.abs(relativeLuminance(points[i]![role]!) - relativeLuminance(points[i - 1]![role]!));
           if (step > worst.step) worst = { step, at: i };
         }
-        expect(worst.step, `${from}->${to} ${role} moves ${worst.step.toFixed(3)} luminance at ${(worst.at / BLEND_SECONDS).toFixed(4)}`).toBeLessThanOrEqual(0.1);
+        expect(
+          worst.step,
+          `${from}->${to} ${role} moves ${worst.step.toFixed(3)} luminance at ${(worst.at / BLEND_SECONDS).toFixed(4)}`,
+        ).toBeLessThanOrEqual(0.1);
       }
     },
   );

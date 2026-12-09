@@ -1,6 +1,6 @@
 // XMAS-24 "Cap script: download caps checked after every build": the I/O
 // layer. Brotli sizing and listing built files.
-import { readFileSync, readdirSync, type Dirent } from 'node:fs';
+import { type Dirent, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { brotliCompressSync, constants } from 'node:zlib';
 import type { FileSize } from './caps.ts';

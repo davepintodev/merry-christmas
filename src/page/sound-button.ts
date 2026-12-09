@@ -3,12 +3,12 @@
 // muted and the speaker with sound waves once it is on, both drawn in art pixels from the buttons sheet, and its
 // screen reader name says what a press does now. The engine makes the sound (sound-engine.ts); this file only
 // toggles it and draws the button.
-import { drawings, type Drawing } from '../shared/art.generated.ts';
+import { type Drawing, drawings } from '../shared/art.generated.ts';
 import { SOUND_OFF_NAME, SOUND_ON_NAME } from '../shared/copy.ts';
 import { buttonBox, EDGE, paint } from './pause-button.ts';
 import type { SoundEngine } from './sound-engine.ts';
 
-export { SOUND_ON_NAME, SOUND_OFF_NAME };
+export { SOUND_OFF_NAME, SOUND_ON_NAME };
 
 /** The drawing a state shows: the speaker with sound waves when on, the speaker with a red cross when muted. */
 export function soundDrawing(unmuted: boolean): Drawing {

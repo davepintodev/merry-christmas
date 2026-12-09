@@ -8,7 +8,7 @@ describe('the shake button', () => {
     expect(SHAKE_TEXT).toBe('TAP TO SHAKE');
   });
 
-  it("is 44 tall where the strip under the base is shorter, reaching up over the edge while the picture stays under it", () => {
+  it('is 44 tall where the strip under the base is shorter, reaching up over the edge while the picture stays under it', () => {
     // 390x664@3: the base's bottom edge is art row 188, 10 device pixels an art pixel, 37.3 CSS pixels from the bottom.
     const tap = tapArea({ x: 32, y: 188, width: 55, height: 12 }, { scale: 10, ratio: 3, left: 0, windowHeight: 664 });
     expect(tap.height).toBeGreaterThanOrEqual(44);

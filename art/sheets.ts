@@ -7,7 +7,7 @@
 // one-pixel transparent gap, so sheet width = widths + gaps and height is the
 // tallest drawing.
 import type { SheetSpec } from '../tools/art.ts';
-import { objects, type ArtObject } from './objects.ts';
+import { type ArtObject, objects } from './objects.ts';
 
 const FONT_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ.!:';
 const GAP = 1;

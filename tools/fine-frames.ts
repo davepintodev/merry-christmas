@@ -5,9 +5,10 @@
 // draws them: the flakes behind the glass centre, each floor shadow, the faces
 // with Santa by depth, then the flakes in front. Lean is 0 only: the fine
 // layer's row shifts are not drawn here.
-import { BASE_SINK } from '../src/scene/globe.ts';
+
 import { BASE_WIDTH, renderBase } from '../src/scene/base-fine.ts';
-import { sceneFrame, type SceneInput } from '../src/scene/frame.ts';
+import { type SceneInput, sceneFrame } from '../src/scene/frame.ts';
+import { BASE_SINK } from '../src/scene/globe.ts';
 import { drawListOf, renderDrawList, renderShadowSteps, shadowDrawList, turnBodies } from '../src/scene/shape-draw-list.ts';
 import { flakeSize, renderSnowSteps, snowDrawList } from '../src/scene/snow-draw-list.ts';
 

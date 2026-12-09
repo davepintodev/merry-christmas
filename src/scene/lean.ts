@@ -102,8 +102,7 @@ export function leanGlass(picture: Uint32Array, width: number, layout: SceneLayo
       const source = row + from - box.left;
       // A source pixel is glass when it lies in the painted circle, or when a glass layer drew it outside that
       // circle; an outside snowflake in the rim, which the glass never painted, stays where it is.
-      const inGlass =
-        from >= box.left && from <= box.right && (Math.abs(from + 0.5 - cx) <= half || glass[source] !== backdrop[source]);
+      const inGlass = from >= box.left && from <= box.right && (Math.abs(from + 0.5 - cx) <= half || glass[source] !== backdrop[source]);
       picture[y * width + x] = inGlass ? (glass[source] ?? 0) : (backdrop[row + x - box.left] ?? 0);
     }
   }

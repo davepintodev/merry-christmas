@@ -3,8 +3,8 @@
 // the pure model (46a) gives. A fake context records every node, param and ramp.
 import { describe, expect, it, vi } from 'vitest';
 import {
-  createSoundEngine,
   type BufferSourceLike,
+  createSoundEngine,
   type FilterNodeLike,
   type GainNodeLike,
   type NodeLike,
@@ -12,7 +12,7 @@ import {
   type ParamLike,
   type SoundContext,
 } from './sound-engine.ts';
-import { SOUND_SETTINGS, masterGain, stirChimes } from './sound-model.ts';
+import { masterGain, SOUND_SETTINGS, stirChimes } from './sound-model.ts';
 
 class FakeParam implements ParamLike {
   value = 0;

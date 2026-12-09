@@ -24,32 +24,33 @@
 // sound button is placed on every drawn frame; the scene draws nothing of the sound.
 // XMAS-131 "Wallpaper Engine build": the wallpaper build hands the sound, the pause and the frame cap to Wallpaper
 // Engine's property listener (wallpaper.ts), set as the scene starts; it has no readout, as no file is loaded there.
-import { makeClock, phaseAt, timeLeft, type PhaseReading } from '../shared/clock.ts';
-import { makeFrameSource, toRgba, type FrameSource } from './frames.ts';
+
+import { type Circle, sceneLayout } from '../scene/frame.ts';
+import { type GlassLayer, glassLayer } from '../scene/glass-layer.ts';
+import type { Flake, GlobeSnow } from '../scene/snow.ts';
+import { type SnowStep, snowDrawList } from '../scene/snow-draw-list.ts';
+import { makeClock, type PhaseReading, phaseAt, timeLeft } from '../shared/clock.ts';
 import { createDrag, type Drag } from './drag.ts';
-import { makeFineLayer, type FineLayer } from './fine-layer.ts';
-import { blankFineTrace, createFrameTrace, type FineTrace, type FrameTrace } from './frame-trace.ts';
+import { type FineLayer, makeFineLayer } from './fine-layer.ts';
 import { createFlakeWatch } from './flake-watch.ts';
+import { blankFineTrace, createFrameTrace, type FineTrace, type FrameTrace } from './frame-trace.ts';
+import { type FrameSource, makeFrameSource, toRgba } from './frames.ts';
 import { attachKeyboard } from './keyboard.ts';
 import { createKeys, type Keys } from './keys.ts';
-import { runSceneLoop, type LoopHost, type PausableScene } from './loop.ts';
+import { type LoopHost, type PausableScene, runSceneLoop } from './loop.ts';
 import { attachPauseButton, type PauseButton } from './pause-button.ts';
+import { wantsPerf } from './perf-option.ts';
+import { pagePixels, pictureLeft } from './pixel.ts';
 import { attachPointer } from './pointer.ts';
-import { attachShakeButton, type ShakeButton } from './shake-button.ts';
+import { makePoseTrack, smoothTime } from './pose.ts';
+import { readoutLink } from './scene-perf.ts';
 import { createShakeAccess, hostFromWindow } from './shake-access.ts';
+import { attachShakeButton, type ShakeButton } from './shake-button.ts';
+import { makeSnowRuntime } from './snow-runtime.ts';
 import { attachSoundButton, type SoundButton } from './sound-button.ts';
 import { createSoundEngine, type SoundEngine } from './sound-engine.ts';
-import { createWallpaperListener } from './wallpaper.ts';
-import { wantsPerf } from './perf-option.ts';
-import { readoutLink } from './scene-perf.ts';
-import { pagePixels, pictureLeft } from './pixel.ts';
-import { makePoseTrack, smoothTime } from './pose.ts';
-import { snowDrawList, type SnowStep } from '../scene/snow-draw-list.ts';
-import { sceneLayout, type Circle } from '../scene/frame.ts';
-import { glassLayer, type GlassLayer } from '../scene/glass-layer.ts';
-import { makeSnowRuntime } from './snow-runtime.ts';
 import { STEPS_PER_SECOND } from './steps.ts';
-import type { Flake, GlobeSnow } from '../scene/snow.ts';
+import { createWallpaperListener } from './wallpaper.ts';
 
 /** The only source of randomness for a page: fixed, so every visit draws the same sky. */
 const SEED = 1;
@@ -80,7 +81,16 @@ let glassKept: { width: number; height: number; turn: number; phase: PhaseReadin
 /** The glass of a frame, built again only when its size, turn or phase reading changes. */
 function glassFor(width: number, height: number, phase: PhaseReading, turn: number): GlassLayer {
   const kept = glassKept;
-  if (kept !== null && kept.width === width && kept.height === height && kept.turn === turn && kept.phase.from === phase.from && kept.phase.to === phase.to && kept.phase.share === phase.share) return kept.glass;
+  if (
+    kept !== null &&
+    kept.width === width &&
+    kept.height === height &&
+    kept.turn === turn &&
+    kept.phase.from === phase.from &&
+    kept.phase.to === phase.to &&
+    kept.phase.share === phase.share
+  )
+    return kept.glass;
   const glass = glassLayer(sceneLayout(width, height, SEED), phase, turn);
   glassKept = { width, height, turn, phase, glass };
   return glass;
@@ -203,10 +213,16 @@ function startDrag(target: HTMLCanvasElement, scale: number): void {
   pressed = null;
   dragScale = scale;
   // Pointer times are performance.now() at delivery: the browser merges queued moves, so an event's own timestamp can lag.
-  detachPointer = attachPointer(target, pointerInput, (x, y) => artPoint(target, x, y), () => performance.now() / 1000, {
-    endOnButtonlessMove: !__XMAS_WALLPAPER__,
-    anchorOnFirstMove: __XMAS_WALLPAPER__,
-  });
+  detachPointer = attachPointer(
+    target,
+    pointerInput,
+    (x, y) => artPoint(target, x, y),
+    () => performance.now() / 1000,
+    {
+      endOnButtonlessMove: !__XMAS_WALLPAPER__,
+      anchorOnFirstMove: __XMAS_WALLPAPER__,
+    },
+  );
 }
 
 /** One picture size in canvas pixels and CSS pixels, and its left edge in CSS pixels; the canvas is re-sized only when it changes. */
@@ -404,7 +420,10 @@ const host: LoopHost = {
  */
 function observeLongWork(into: FrameTrace): void {
   if (typeof PerformanceObserver === 'undefined') return;
-  const kinds: [string, 'task' | 'frame'][] = [['longtask', 'task'], ['long-animation-frame', 'frame']];
+  const kinds: [string, 'task' | 'frame'][] = [
+    ['longtask', 'task'],
+    ['long-animation-frame', 'frame'],
+  ];
   for (const [type, kind] of kinds) {
     try {
       const observer = new PerformanceObserver((list) => {
@@ -431,14 +450,17 @@ const fineTrace = readout === undefined ? undefined : blankFineTrace();
 const watch = readout === undefined ? undefined : createFlakeWatch();
 if (trace !== undefined) Object.assign(window, { __xmasTrace: { take: trace.take, watch: watch?.take } });
 // XMAS-110: the loop's observer is the readout's, and each callback's span and the heap reading also go to the trace.
-const loopObserver = readout === undefined || trace === undefined ? undefined : {
-  ...readout.observer,
-  callback(startMs: number, endMs: number) {
-    trace.callback(startMs, endMs);
-    const used = heapUsedBytes();
-    if (used !== undefined) trace.heap(used);
-  },
-};
+const loopObserver =
+  readout === undefined || trace === undefined
+    ? undefined
+    : {
+        ...readout.observer,
+        callback(startMs: number, endMs: number) {
+          trace.callback(startMs, endMs);
+          const used = heapUsedBytes();
+          if (used !== undefined) trace.heap(used);
+        },
+      };
 if (trace !== undefined) observeLongWork(trace);
 
 if (canvas !== null && context !== null) {

@@ -4,7 +4,7 @@
 // changes (not every frame), and draws with the layout it keeps.
 // toRgba(picture, out) turns the engine's 0xRRGGBB colour numbers into the
 // canvas's RGBA bytes, fully opaque.
-import { sceneFrame, sceneLayout, type SceneFrame, type SceneInput, type SceneLayout } from '../scene/frame.ts';
+import { type SceneFrame, type SceneInput, type SceneLayout, sceneFrame, sceneLayout } from '../scene/frame.ts';
 
 /** Builds one picture's layout; the engine's own sceneLayout by default. */
 export type LayoutBuilder = (width: number, height: number, seed: number) => SceneLayout;

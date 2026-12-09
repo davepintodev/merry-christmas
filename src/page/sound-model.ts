@@ -42,9 +42,7 @@ export interface Chime {
 
 /** The master gain for an unmute (the full level over the fade in) or a mute (silence over the fade out). */
 export function masterGain(unmuted: boolean): MasterGain {
-  return unmuted
-    ? { target: 1, seconds: SOUND_SETTINGS.fadeInSeconds }
-    : { target: 0, seconds: SOUND_SETTINGS.fadeOutSeconds };
+  return unmuted ? { target: 1, seconds: SOUND_SETTINGS.fadeInSeconds } : { target: 0, seconds: SOUND_SETTINGS.fadeOutSeconds };
 }
 
 /**

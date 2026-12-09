@@ -89,7 +89,8 @@ describe('fineFrame', () => {
         const ay = y / zoom;
         // The base (XMAS-68) is drawn on the fine grid too, from its top rows above the ground line down.
         const onBase = ay >= coarse.layout.groundTop - BASE_SINK;
-        if (!onBase && (ax - cx) ** 2 + (ay - cy) ** 2 > (radius + 2) ** 2) expect.fail(`pixel ${x},${y} differs from the coarse picture outside the glass`);
+        if (!onBase && (ax - cx) ** 2 + (ay - cy) ** 2 > (radius + 2) ** 2)
+          expect.fail(`pixel ${x},${y} differs from the coarse picture outside the glass`);
       }
     }
     expect(differ, 'pixels where the fine edges differ from the blocky ones').toBeGreaterThan(200);
@@ -98,8 +99,12 @@ describe('fineFrame', () => {
   it('is built of the art pixel grid outside the glass: the sky is whole zoom x zoom blocks', () => {
     const zoom = 5;
     const f = fineFrame(base, zoom);
-    for (const [ax, ay] of [[2, 2], [10, 5], [120, 8]] as const) {
-      const at = (dx: number, dy: number) => (( ay * zoom + dy) * f.width + ax * zoom + dx) * 4;
+    for (const [ax, ay] of [
+      [2, 2],
+      [10, 5],
+      [120, 8],
+    ] as const) {
+      const at = (dx: number, dy: number) => ((ay * zoom + dy) * f.width + ax * zoom + dx) * 4;
       for (let dy = 0; dy < zoom; dy++) {
         for (let dx = 0; dx < zoom; dx++) {
           for (let k = 0; k < 3; k++) expect(f.rgba[at(dx, dy) + k]).toBe(f.rgba[at(0, 0) + k]);

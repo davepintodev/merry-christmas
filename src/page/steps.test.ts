@@ -5,7 +5,7 @@
 // reset(now) starts counting again from `now` (after a hidden tab), so a long
 // gap is not replayed as a burst of steps.
 import { describe, expect, it } from 'vitest';
-import { STEP_MS, STEPS_PER_SECOND, makeStepper } from './steps.ts';
+import { makeStepper, STEP_MS, STEPS_PER_SECOND } from './steps.ts';
 
 /** Total steps due over frames at `start + i * period` for i = 1..count. */
 function run(start: number, period: number, count: number): { total: number; perFrame: number[] } {

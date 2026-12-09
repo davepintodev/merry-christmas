@@ -42,17 +42,18 @@ export interface CountdownPluginOptions {
 // generator uses.
 const dropSheetNames: Plugin = {
   name: 'countdown-drop-sheet-names',
-  transform: (code, id) =>
-    id.endsWith('.generated.ts')
-      ? code.replace(/\bsheet\s*:\s*(?:"[^"]*"|'[^']*'|`[^`]*`)\s*,?/g, '')
-      : undefined,
+  transform: (code, id) => (id.endsWith('.generated.ts') ? code.replace(/\bsheet\s*:\s*(?:"[^"]*"|'[^']*'|`[^`]*`)\s*,?/g, '') : undefined),
 };
 
 /**
  * The single chunk of one in-memory lib build: an iife script, or an es module when it exports.
  * `wallpaper` sets the build flag the bundle is compiled with.
  */
-async function library(entry: string, name: string, { format = 'iife', wallpaper = false }: { format?: 'iife' | 'es'; wallpaper?: boolean } = {}): Promise<string> {
+async function library(
+  entry: string,
+  name: string,
+  { format = 'iife', wallpaper = false }: { format?: 'iife' | 'es'; wallpaper?: boolean } = {},
+): Promise<string> {
   const outputs = await build({
     configFile: false,
     logLevel: 'silent',

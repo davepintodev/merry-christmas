@@ -1,22 +1,14 @@
-// XMAS-32a "The globe", slice 1: glass, floor tint, base and its lettering.
-// The glass (tinted by the phase, with its rim, frost and the window and disc
-// reflections that travel round it with the turn), the floor seen through it,
-// and the base under it: the whole picture is worked out in code. The base's
-// body (base-fine.ts) is drawn at one pixel to an art pixel only where the page
-// has no fine layer; with one, the page draws it at the screen's pixel size.
-// Nothing outside the globe, its base and the base's shadow changes.
-import { masterColours } from '../../art/colours.ts';
-import { drawings, type Drawing } from '../shared/art.generated.ts';
+import { drawings } from '../shared/art.generated.ts';
 import type { PhaseName, PhaseReading } from '../shared/clock.ts';
 import { BASE_FOOT_ROWS, BASE_TOP_ROWS, BASE_WIDTH, renderBase } from './base-fine.ts';
 import { blendShade, edgeCoverage } from './blend.ts';
 import type { SceneLayout } from './frame.ts';
 import { keepBackdrop, leanGlass } from './lean.ts';
 import { drawSanta, santaPlacement } from './santa.ts';
-import { drawShapes, insidePolygon, SHADOW_FLAT, SHADOW_LEAN, type ShapeParts } from './shapes-draw.ts';
 import { floorDisc, globeShapes, projectPoint } from './shapes.ts';
-import { renderSnowSteps, type SnowStep } from './snow-draw-list.ts';
+import { drawShapes, insidePolygon, SHADOW_FLAT, SHADOW_LEAN, type ShapeParts } from './shapes-draw.ts';
 import type { GlobeSnow } from './snow.ts';
+import { renderSnowSteps, type SnowStep } from './snow-draw-list.ts';
 
 /** A full turn in radians: the globe's period, negative and whole turns included. */
 const FULL_TURN = 2 * Math.PI;
@@ -484,7 +476,12 @@ function paintReflections(picture: Uint32Array, width: number, layout: SceneLayo
     const ax = fx - x0;
     const ay = fy - y0;
     const strength = FROST_STRENGTH * smooth((near - 0.25) / 0.15) * smooth((FROST_FACE - near) / 0.15);
-    for (const [x, y, share] of [[x0, y0, (1 - ax) * (1 - ay)], [x0 + 1, y0, ax * (1 - ay)], [x0, y0 + 1, (1 - ax) * ay], [x0 + 1, y0 + 1, ax * ay]] as const) {
+    for (const [x, y, share] of [
+      [x0, y0, (1 - ax) * (1 - ay)],
+      [x0 + 1, y0, ax * (1 - ay)],
+      [x0, y0 + 1, (1 - ax) * ay],
+      [x0 + 1, y0 + 1, ax * ay],
+    ] as const) {
       if (x < 0 || y < 0 || x >= width || y >= layout.height || share <= 0) continue;
       if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) > radius - RIM_WIDTH) continue;
       const index = y * width + x;
@@ -568,7 +565,7 @@ function paintCastShadow(picture: Uint32Array, width: number, layout: SceneLayou
     if (px < 0 || px >= width || py < layout.groundTop || py >= layout.height) continue;
     // XMAS-95: over its last columns at each side of the base the shade steps up from a quarter of its strength, so it
     // fades into the snow and does not stop on a hard vertical line.
-    const fade = Math.ceil((Math.min(1, (Math.min(x, BASE_WIDTH - 1 - x) + 1) / (SHADOW_FADE + 1))) * SHADOW_STEPS) / SHADOW_STEPS;
+    const fade = Math.ceil(Math.min(1, (Math.min(x, BASE_WIDTH - 1 - x) + 1) / (SHADOW_FADE + 1)) * SHADOW_STEPS) / SHADOW_STEPS;
     picture[py * width + px] = blendShade(picture[py * width + px] ?? 0, SHADOW_INK, SHADOW_STRENGTH * fade);
   }
 }
@@ -600,7 +597,7 @@ export function drawGlobe(
   phase: PhaseReading,
   turn: number,
   time: number,
-  snow?: GlobeSnow,
+  _snow?: GlobeSnow,
   lean = 0,
   parts: ShapeParts = 'all',
   flakes?: SnowFlakes,

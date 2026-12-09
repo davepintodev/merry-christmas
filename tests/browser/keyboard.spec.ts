@@ -3,7 +3,7 @@
 // a pause ignores keys, and the shared square focus ring shows for keyboard focus only.
 // Same fake clock and picture hashes as pause.spec.ts; a "control" run is a fresh page given
 // the same clock steps without the key, so a different picture means the key did something.
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { type Browser, expect, type Page, test } from '@playwright/test';
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
 
@@ -16,7 +16,10 @@ const STEP_MS = 16; // Playwright's fake requestAnimationFrame interval
 const SETTLE_MS = 30_000;
 
 /** Opens the page at the pretend clock's time, lets the scene draw its first frame, and leaves the fake clock paused. */
-async function boot(page: Page, { now = NOW, start = START, viewport = VIEWPORT }: { now?: string; start?: Date; viewport?: { width: number; height: number } } = {}): Promise<void> {
+async function boot(
+  page: Page,
+  { now = NOW, start = START, viewport = VIEWPORT }: { now?: string; start?: Date; viewport?: { width: number; height: number } } = {},
+): Promise<void> {
   await page.setViewportSize(viewport);
   await page.clock.install({ time: start });
   // The fake clock runs by itself until it is paused, so the scene file is held back until the clock is paused.
@@ -54,7 +57,6 @@ async function picture(page: Page, selector: string): Promise<string> {
     return `${c.width}x${c.height}:${hash >>> 0}`;
   });
 }
-
 
 const ANNOUNCED = 'Snow globe. Arrow keys turn it, Space shakes the snow.';
 const globe = (page: Page) => page.locator('#globe');
@@ -113,13 +115,20 @@ test('an arrow press turns the globe, and Space, Enter and the arrows do not scr
   await tabToGlobe(page);
   await page.evaluate(() => {
     (window as unknown as { prevented: string[] }).prevented = [];
-    window.addEventListener('keydown', (e) => (window as unknown as { prevented: string[] }).prevented.push(`${e.key}:${e.defaultPrevented}`));
+    window.addEventListener('keydown', (e) =>
+      (window as unknown as { prevented: string[] }).prevented.push(`${e.key}:${e.defaultPrevented}`),
+    );
   });
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Space');
   await page.keyboard.press('Enter');
-  expect(await page.evaluate(() => (window as unknown as { prevented: string[] }).prevented)).toEqual(['ArrowRight:true', 'ArrowLeft:true', ' :true', 'Enter:true']);
+  expect(await page.evaluate(() => (window as unknown as { prevented: string[] }).prevented)).toEqual([
+    'ArrowRight:true',
+    'ArrowLeft:true',
+    ' :true',
+    'Enter:true',
+  ]);
 
   const control = await scenario(browser, async () => {});
   const turned = await scenario(browser, async (p) => {

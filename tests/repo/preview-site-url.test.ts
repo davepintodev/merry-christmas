@@ -57,13 +57,20 @@ describe('XMAS-98 PUBLIC_SITE_URL in the built page', () => {
     expect(meta(html, 'og:url')).toBe(`${SITE}/`);
   }, 120_000);
 
-  it.each([['unset', undefined], ['empty', '']])('stays root-relative with no og:url or og:type when %s', async (_n, v) => {
-    const { html, preview } = await buildWith(v);
-    expect(meta(html, 'og:image')).toBe(`/${preview}`);
-    expect(meta(html, 'twitter:image')).toBe(`/${preview}`);
-    expect(meta(html, 'og:url')).toBeUndefined();
-    expect(meta(html, 'og:type')).toBeUndefined();
-  }, 120_000);
+  it.each([
+    ['unset', undefined],
+    ['empty', ''],
+  ])(
+    'stays root-relative with no og:url or og:type when %s',
+    async (_n, v) => {
+      const { html, preview } = await buildWith(v);
+      expect(meta(html, 'og:image')).toBe(`/${preview}`);
+      expect(meta(html, 'twitter:image')).toBe(`/${preview}`);
+      expect(meta(html, 'og:url')).toBeUndefined();
+      expect(meta(html, 'og:type')).toBeUndefined();
+    },
+    120_000,
+  );
 
   it('fails the build, naming PUBLIC_SITE_URL, when the address is not https', async () => {
     await expect(buildWith('http://example.test')).rejects.toThrow(/PUBLIC_SITE_URL/);

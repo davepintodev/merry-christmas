@@ -3,7 +3,7 @@
 // full width, mirrored when flying the other way, and spread over the fixed grid
 // by the share of each art pixel he covers, so his motion never pops. Clipped to
 // the glass; his colours never tint.
-import { drawings, type Drawing } from '../shared/art.generated.ts';
+import { type Drawing, drawings } from '../shared/art.generated.ts';
 import type { SceneLayout } from './frame.ts';
 import { paintSantaStep } from './santa-step.ts';
 import type { SantaDraw } from './shape-draw-list.ts';

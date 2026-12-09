@@ -15,12 +15,12 @@
 // 'snowman-face', 'snowman-arms' and 'snowman-scarf'. A four-cornered face's
 // corners are its drawing's top left, top right, bottom right and bottom left.
 import { describe, expect, it } from 'vitest';
-import { drawings, type Drawing } from '../../src/shared/art.generated.ts';
-import type { PhaseName, PhaseReading } from '../../src/shared/clock.ts';
-import { GLOBE_RADIUS, sceneFrame, sceneLayout, type SceneLayout } from '../../src/scene/frame.ts';
+import { GLOBE_RADIUS, type SceneLayout, sceneFrame, sceneLayout } from '../../src/scene/frame.ts';
+import { type GlobeShape, globeShapes, onFloor, type ProjectedFace, projectPoint, projectShape } from '../../src/scene/shapes.ts';
 import { drawShapes } from '../../src/scene/shapes-draw.ts';
-import { globeShapes, onFloor, projectPoint, projectShape, type GlobeShape, type ProjectedFace } from '../../src/scene/shapes.ts';
-import { bare, colourAt, FILL_A, overPlain, solid, type Drawn } from '../helpers/scene.ts';
+import { type Drawing, drawings } from '../../src/shared/art.generated.ts';
+import type { PhaseName, PhaseReading } from '../../src/shared/clock.ts';
+import { bare, colourAt, type Drawn, FILL_A, overPlain, solid } from '../helpers/scene.ts';
 
 const PHASES: PhaseName[] = ['dawn', 'frosty-morning', 'sunset', 'purple-night'];
 const READINGS: [string, PhaseReading][] = [
@@ -33,7 +33,13 @@ const H = 180;
 const SEED = 12345;
 const T = 1_000_000;
 const FULL = 2 * Math.PI;
-const SIZES: [number, number][] = [[W, H], [320, 180], [240, 300], [161, 172], [2 * GLOBE_RADIUS, 172]];
+const SIZES: [number, number][] = [
+  [W, H],
+  [320, 180],
+  [240, 300],
+  [161, 172],
+  [2 * GLOBE_RADIUS, 172],
+];
 const LAYOUT = sceneLayout(W, H, SEED);
 const NIGHT: PhaseReading = { from: 'purple-night', to: 'purple-night', share: 0 };
 /** The rows below the globe's centre still above the base, in the shortest picture. */
@@ -183,7 +189,11 @@ function onlyIn(name: string, others: readonly string[]): Set<number> {
  * that are not painted as drawn over both backgrounds (`skip` leaves some out).
  * Returns how many were checked and the "x,y" of each that is wrong.
  */
-function paintedAsDrawn(pic: Drawn, f: ProjectedFace, skip: (px: number, py: number) => boolean = () => false): { checked: number; wrong: string[] } {
+function paintedAsDrawn(
+  pic: Drawn,
+  f: ProjectedFace,
+  skip: (px: number, py: number) => boolean = () => false,
+): { checked: number; wrong: string[] } {
   const d = drawing(f.drawing);
   const left = Math.round(LAYOUT.globe.cx + Math.min(...xs(f)));
   const top = Math.round(LAYOUT.globe.cy + Math.min(...ys(f)));
@@ -217,7 +227,8 @@ function turnWindows(count = 16, length = 50): number[][] {
   for (const quarter of [1, 2, 3]) {
     const k = Math.round((quarter * FULL) / 4 / STEP);
     let nearest = 1;
-    for (let i = 1; i < count - 1; i++) if (Math.abs((starts[i] ?? 0) + length / 2 - k) < Math.abs((starts[nearest] ?? 0) + length / 2 - k)) nearest = i;
+    for (let i = 1; i < count - 1; i++)
+      if (Math.abs((starts[i] ?? 0) + length / 2 - k) < Math.abs((starts[nearest] ?? 0) + length / 2 - k)) nearest = i;
     starts[nearest] = k - length / 2;
   }
   return starts.map((first) => Array.from({ length: length + 1 }, (_, j) => (first - 1 + j) * STEP));
@@ -240,7 +251,11 @@ function globeTurns(): number[] {
  * colours, the furthest any edge of their box jumped in one step inside a
  * window, with where.
  */
-function sweep(shape: GlobeShape | readonly GlobeShape[], layout: SceneLayout = sceneLayout(161, 172, SEED), windows: readonly (readonly number[])[] = turnWindows()): { bad: string; jump: number; where: string } {
+function sweep(
+  shape: GlobeShape | readonly GlobeShape[],
+  layout: SceneLayout = sceneLayout(161, 172, SEED),
+  windows: readonly (readonly number[])[] = turnWindows(),
+): { bad: string; jump: number; where: string } {
   const shapes: readonly GlobeShape[] = Array.isArray(shape) ? shape : [shape as GlobeShape];
   const width = layout.width;
   const allowed = new Set<number>([FILL_A, ...SPRITE_COLOURS]);
@@ -257,7 +272,13 @@ function sweep(shape: GlobeShape | readonly GlobeShape[], layout: SceneLayout = 
   const boxOf = (pic: Uint32Array): [number, number, number, number] => {
     let box: [number, number, number, number] = [Infinity, -Infinity, Infinity, -Infinity];
     pic.forEach((c, i) => {
-      if (SPRITE_COLOURS.has(c)) box = [Math.min(box[0], i % width), Math.max(box[1], i % width), Math.min(box[2], Math.floor(i / width)), Math.max(box[3], Math.floor(i / width))];
+      if (SPRITE_COLOURS.has(c))
+        box = [
+          Math.min(box[0], i % width),
+          Math.max(box[1], i % width),
+          Math.min(box[2], Math.floor(i / width)),
+          Math.max(box[3], Math.floor(i / width)),
+        ];
     });
     return box;
   };
@@ -325,7 +346,9 @@ describe('globeShapes: the pines and the snowman', () => {
         expect(onFloor(footX, footY), `${s.kind} at ${s.x},${s.z} turn ${t.toFixed(2)}: foot off the floor`).toBe(true);
         for (const f of projectShape(s, t)) {
           for (const [x, y] of f.corners) {
-            expect(Math.hypot(x, y), `${s.kind} turn ${t.toFixed(2)} ${f.drawing}: corner past the rim`).toBeLessThanOrEqual(GLOBE_RADIUS - 2.5);
+            expect(Math.hypot(x, y), `${s.kind} turn ${t.toFixed(2)} ${f.drawing}: corner past the rim`).toBeLessThanOrEqual(
+              GLOBE_RADIUS - 2.5,
+            );
             expect(y, `${s.kind} turn ${t.toFixed(2)} ${f.drawing}: corner over the base`).toBeLessThanOrEqual(LOWEST_FREE);
           }
         }
@@ -360,7 +383,7 @@ describe('globeShapes: room round the pines and the snowman', () => {
   // Review bug (XMAS-32c round 2): drawShapes puts shapes in depth order by
   // their middles, so a figure whose drawing could reach another shape's
   // footprint at some turn would swap order with it while they overlap.
-  it('keeps every pine and the snowman clear of every other shape: its drawing\'s reach round its foot never meets another footprint', () => {
+  it("keeps every pine and the snowman clear of every other shape: its drawing's reach round its foot never meets another footprint", () => {
     const clashes: string[] = [];
     for (const fig of figures()) {
       const r = reach(fig);
@@ -370,7 +393,10 @@ describe('globeShapes: room round the pines and the snowman', () => {
         const gap = figures().includes(other)
           ? Math.hypot(fig.x - other.x, fig.z - other.z) - r - reach(other)
           : toFootprint(fig.x, fig.z, other) - r;
-        if (gap <= 0) clashes.push(`${fig.kind} at ${fig.x},${fig.z} (reach ${r.toFixed(2)}) and ${other.kind} at ${other.x},${other.z}: ${gap.toFixed(2)}`);
+        if (gap <= 0)
+          clashes.push(
+            `${fig.kind} at ${fig.x},${fig.z} (reach ${r.toFixed(2)}) and ${other.kind} at ${other.x},${other.z}: ${gap.toFixed(2)}`,
+          );
       }
     }
     expect(clashes, 'figures whose drawings can reach another shape').toEqual([]);
@@ -465,7 +491,7 @@ describe('drawShapes: the pines and the snowman in the picture', () => {
   // drawing pixel under its centre, whole: its colour is one of the drawing's
   // own, never a mix of the pixels it straddles. A pine slid off the grid keeps
   // nearly every pixel of its drawing, give or take its edge rows and columns.
-  it('keeps each pine whole off the grid, painted as the one drawing pixel under each picture pixel\'s centre, never a mix', () => {
+  it("keeps each pine whole off the grid, painted as the one drawing pixel under each picture pixel's centre, never a mix", () => {
     const { cx, cy } = LAYOUT.globe;
     for (const p of pines()) {
       const name = pineName(p);
@@ -483,7 +509,10 @@ describe('drawShapes: the pines and the snowman in the picture', () => {
         expect(covered.length, `${name} turn ${t.toFixed(2)}: no bigger than its drawing`).toBeLessThanOrEqual(opaqueCount(d));
         // Every solid pixel is one of the drawing's own colours.
         for (const i of covered) {
-          if (!own.has(pic.a[i] ?? -1)) wrong.push(`turn ${t.toFixed(2)} pixel ${i % W},${Math.floor(i / W)}: ${(pic.a[i] ?? 0).toString(16)} is not a colour of ${name}`);
+          if (!own.has(pic.a[i] ?? -1))
+            wrong.push(
+              `turn ${t.toFixed(2)} pixel ${i % W},${Math.floor(i / W)}: ${(pic.a[i] ?? 0).toString(16)} is not a colour of ${name}`,
+            );
         }
         const y0 = Math.floor(cy + ay) - 1;
         const x0 = Math.floor(cx + ax) - 1;
@@ -498,7 +527,10 @@ describe('drawShapes: the pines and the snowman in the picture', () => {
             checked++;
             if (Math.abs(ax - Math.round(ax)) > 1e-3) offGrid++;
             const i = y * W + x;
-            if ((pic.a[i] !== want || pic.b[i] !== want) && wrong.length < 8) wrong.push(`turn ${t.toFixed(2)} pixel ${x},${y}: ${(pic.a[i] ?? 0).toString(16)} is not the drawing pixel ${want.toString(16)} under its centre`);
+            if ((pic.a[i] !== want || pic.b[i] !== want) && wrong.length < 8)
+              wrong.push(
+                `turn ${t.toFixed(2)} pixel ${x},${y}: ${(pic.a[i] ?? 0).toString(16)} is not the drawing pixel ${want.toString(16)} under its centre`,
+              );
           }
         }
       }
@@ -525,7 +557,9 @@ describe('drawShapes: the pines and the snowman in the picture', () => {
     expectOnGrid(must(faces, 'snowman-face', 'turn 0'), 'face');
     const parts = faces.filter((f) => f.drawing !== 'snowman-body');
     const nearPart = (px: number, py: number): boolean =>
-      parts.some((f) => px >= Math.min(...xs(f)) - 1 && px <= Math.max(...xs(f)) + 1 && py >= Math.min(...ys(f)) - 1 && py <= Math.max(...ys(f)) + 1);
+      parts.some(
+        (f) => px >= Math.min(...xs(f)) - 1 && px <= Math.max(...xs(f)) + 1 && py >= Math.min(...ys(f)) - 1 && py <= Math.max(...ys(f)) + 1,
+      );
     const { checked, wrong } = paintedAsDrawn(drawn(0, [snowman]), body, nearPart);
     expect(checked, 'body pixels clear of the turning parts').toBeGreaterThanOrEqual(20);
     expect(wrong, 'body pixels not painted as drawn').toEqual([]);
@@ -538,13 +572,25 @@ describe('drawShapes: the pines and the snowman in the picture', () => {
     const ahead = solidColours(drawn(0, [snowman]));
     const behind = drawn(Math.PI, [snowman]);
     const behindColours = new Set([...solidColours(behind), ...Array.from(behind.a)]);
-    expect([...faceOnly].some((c) => ahead.has(c)), 'face colour at turn 0').toBe(true);
-    expect([...faceOnly].filter((c) => behindColours.has(c)), 'face colour at turn π').toEqual([]);
+    expect(
+      [...faceOnly].some((c) => ahead.has(c)),
+      'face colour at turn 0',
+    ).toBe(true);
+    expect(
+      [...faceOnly].filter((c) => behindColours.has(c)),
+      'face colour at turn π',
+    ).toEqual([]);
     for (const part of ['snowman-arms', 'snowman-scarf']) {
       const own = onlyIn(part, ['snowman-body', 'snowman-face']);
       expect(own.size, `${part} has a colour of its own`).toBeGreaterThan(0);
-      expect([...own].some((c) => ahead.has(c)), `${part} at turn 0`).toBe(true);
-      expect([...own].some((c) => behindColours.has(c)), `${part} at turn π`).toBe(true);
+      expect(
+        [...own].some((c) => ahead.has(c)),
+        `${part} at turn 0`,
+      ).toBe(true);
+      expect(
+        [...own].some((c) => behindColours.has(c)),
+        `${part} at turn π`,
+      ).toBe(true);
     }
   });
 
@@ -554,12 +600,16 @@ describe('drawShapes: the pines and the snowman in the picture', () => {
     ['pine-1', 1, 1],
     ['pine-2', 2, 1],
     ['pine-3', 3, 1],
-  ] as const)('turns %s in whole pixels: in sixteen windows of fifty 0.001 rad steps spread all the way round, no step makes a mixed pixel, and its box never jumps more than the limit', (label, k, limit) => {
-    const sorted = [...pines()].sort((a, b) => pineName(a).localeCompare(pineName(b)));
-    const { bad, jump, where } = sweep(k === 0 ? only(snowmen()) : (sorted[k - 1] as GlobeShape));
-    expect(bad, `${label}: first pixel that is not crisp`).toBe('');
-    expect(jump, `${label}: furthest its box jumped in one step (${where}); limit ${limit}`).toBeLessThanOrEqual(limit);
-  }, 60_000);
+  ] as const)(
+    'turns %s in whole pixels: in sixteen windows of fifty 0.001 rad steps spread all the way round, no step makes a mixed pixel, and its box never jumps more than the limit',
+    (label, k, limit) => {
+      const sorted = [...pines()].sort((a, b) => pineName(a).localeCompare(pineName(b)));
+      const { bad, jump, where } = sweep(k === 0 ? only(snowmen()) : (sorted[k - 1] as GlobeShape));
+      expect(bad, `${label}: first pixel that is not crisp`).toBe('');
+      expect(jump, `${label}: furthest its box jumped in one step (${where}); limit ${limit}`).toBeLessThanOrEqual(limit);
+    },
+    60_000,
+  );
 
   // Review bug (XMAS-32c round 2): a pine stood so near a present that its
   // drawing overlaps the present on screen while the two swap depth order
@@ -592,7 +642,8 @@ describe('drawShapes: the pines and the snowman in the picture', () => {
       expect(covered.length, `turn ${turn}: pine and snowman pixels`).toBeGreaterThan(0);
       for (const [name, phase] of READINGS) {
         const d = drawn(turn, figures(), LAYOUT, phase);
-        for (const i of covered) if (d.a[i] !== first.a[i]) expect.fail(`${name} turn ${turn}: pixel ${i % W},${Math.floor(i / W)} changed colour`);
+        for (const i of covered)
+          if (d.a[i] !== first.a[i]) expect.fail(`${name} turn ${turn}: pixel ${i % W},${Math.floor(i / W)} changed colour`);
       }
     }
   });
@@ -614,12 +665,17 @@ describe('drawShapes: the pines and the snowman in the picture', () => {
           if (figNearer === undefined) continue;
           const [near, far] = figNearer ? [fig, other] : [other, fig];
           const nearAlone = figNearer ? af : ao;
-          for (const order of [[near, far], [far, near]]) {
+          for (const order of [
+            [near, far],
+            [far, near],
+          ]) {
             const d = drawn(turn, order);
             for (const p of both) {
               overlaps++;
               if (d.a[p] !== nearAlone.a[p]) {
-                expect.fail(`turn ${turn.toFixed(2)}: ${far.kind} at ${far.x},${far.z} drawn over the nearer ${near.kind} at ${near.x},${near.z} (pixel ${p % W},${Math.floor(p / W)})`);
+                expect.fail(
+                  `turn ${turn.toFixed(2)}: ${far.kind} at ${far.x},${far.z} drawn over the nearer ${near.kind} at ${near.x},${near.z} (pixel ${p % W},${Math.floor(p / W)})`,
+                );
               }
             }
           }
@@ -629,7 +685,7 @@ describe('drawShapes: the pines and the snowman in the picture', () => {
     expect(overlaps, 'pixels where a pine or the snowman overlaps another shape').toBeGreaterThan(0);
   });
 
-  it('draws no checkerboard dither in the pines\' and the snowman\'s edges', () => {
+  it("draws no checkerboard dither in the pines' and the snowman's edges", () => {
     for (const turn of [0, 0.37, Math.PI / 2, 2.1, Math.PI, 4.71, 5.5]) {
       const d = drawn(turn, figures());
       expect(solidIndexes(d).length, `turn ${turn}: drawn`).toBeGreaterThan(0);
@@ -661,7 +717,8 @@ describe('drawShapes: the pines and the snowman in the picture', () => {
         const y = Math.floor(i / width);
         const dx = x + 0.5 - layout.globe.cx;
         const dy = y + 0.5 - layout.globe.cy;
-        if (dx * dx + dy * dy > (layout.globe.radius - 1) ** 2) expect.fail(`turn ${turn.toFixed(2)}: pixel ${x},${y} outside the glass was drawn`);
+        if (dx * dx + dy * dy > (layout.globe.radius - 1) ** 2)
+          expect.fail(`turn ${turn.toFixed(2)}: pixel ${x},${y} outside the glass was drawn`);
         if (y >= layout.groundTop) expect.fail(`turn ${turn.toFixed(2)}: pixel ${x},${y} on the base was drawn`);
       }
     }

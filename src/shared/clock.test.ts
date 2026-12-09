@@ -3,8 +3,8 @@
 // DST changes picked up), 6.4 (zero and the Christmas Day state), 7.6
 // (phases and blends). Every local date is built after the zone is set.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { makeClock, phaseAt, timeLeft, type PhaseName, type PhaseReading } from './clock.ts';
 import { steady } from '../../tests/helpers/phase.ts';
+import { makeClock, type PhaseName, type PhaseReading, phaseAt, timeLeft } from './clock.ts';
 
 const originalTZ = process.env['TZ'];
 function setTZ(tz: string): void {
@@ -19,7 +19,6 @@ afterEach(() => {
 function local(y: number, mo: number, d: number, h = 0, mi = 0, s = 0, ms = 0): Date {
   return new Date(y, mo - 1, d, h, mi, s, ms);
 }
-
 
 function left(days: number, hours: number, minutes: number, seconds: number) {
   return { christmasDay: false, days, hours, minutes, seconds };
@@ -132,7 +131,7 @@ describe('timeLeft: leap years', () => {
   });
 });
 
-describe('timeLeft: the visitor\'s current time zone', () => {
+describe("timeLeft: the visitor's current time zone", () => {
   it('targets local midnight in a zone ahead of UTC', () => {
     setTZ('Asia/Tokyo');
     expect(timeLeft(local(2026, 12, 24, 23, 59, 59))).toEqual(left(0, 0, 0, 1));
@@ -292,7 +291,7 @@ describe.each(BOUNDARIES)('phaseAt: the 30-minute blend centred on $name', ({ h,
   });
 });
 
-describe('phaseAt: the visitor\'s current time zone', () => {
+describe("phaseAt: the visitor's current time zone", () => {
   it('uses local hours, not UTC hours', () => {
     setTZ('Asia/Tokyo');
     expect(phaseAt(local(2026, 12, 10, 12, 0, 0))).toEqual(steady('frosty-morning')); // 03:00 UTC
@@ -389,7 +388,7 @@ describe('makeClock: pretend clock from ?now', () => {
     expect(clock().getTime()).toBe(local(2026, 12, 24, 23, 59, 50).getTime());
   });
 
-  it('reads the given time as local time in the visitor\'s zone, not UTC', () => {
+  it("reads the given time as local time in the visitor's zone, not UTC", () => {
     setTZ('Asia/Tokyo');
     const clock = makeClock('?now=2026-12-24T23:59:50', () => 0);
     expect(clock().getTime()).toBe(Date.UTC(2026, 11, 24, 14, 59, 50));
@@ -482,4 +481,3 @@ describe('makeClock: pretend clock from ?now', () => {
     expect(timeLeft(b())).toEqual(left(0, 0, 0, 9));
   });
 });
-

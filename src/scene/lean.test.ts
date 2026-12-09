@@ -4,12 +4,12 @@
 // ground, the sky, the disc and the stars stay put (spec 7.4: the grid never
 // moves, only what turns is blended on it).
 import { describe, expect, it } from 'vitest';
-import { sceneFrame, sceneLayout, GLOBE_RADIUS, type SceneFrame, type SceneInput } from './frame.ts';
-import { keepBackdrop, leanBox, leanGlass, rowShift, shiftAt, MAX_LEAN } from './lean.ts';
-import { createGlobeSnow, stepGlobeSnow } from './snow.ts';
-import type { PhaseReading } from '../shared/clock.ts';
-import { at } from '../../tests/helpers/scene.ts';
 import { steady } from '../../tests/helpers/phase.ts';
+import { at } from '../../tests/helpers/scene.ts';
+import type { PhaseReading } from '../shared/clock.ts';
+import { GLOBE_RADIUS, type SceneFrame, type SceneInput, sceneFrame, sceneLayout } from './frame.ts';
+import { keepBackdrop, leanBox, leanGlass, MAX_LEAN, rowShift, shiftAt } from './lean.ts';
+import { createGlobeSnow, stepGlobeSnow } from './snow.ts';
 
 const W = 400;
 const H = 260;
@@ -217,7 +217,7 @@ describe('lean with the other inputs', () => {
 describe('rowShift and leanBox (XMAS-81: the fine layer shifts its rows as the glass does)', () => {
   const layout = sceneLayout(W, H, SEED);
 
-  it('is the lean times the row\'s height above the ground line (its middle), rounded to a whole pixel', () => {
+  it("is the lean times the row's height above the ground line (its middle), rounded to a whole pixel", () => {
     const bottom = layout.groundTop;
     expect(rowShift(0, bottom, 10)).toBe(0);
     expect(rowShift(0.2, bottom, bottom - 1)).toBe(Math.round(0.2 * 0.5));
@@ -226,7 +226,7 @@ describe('rowShift and leanBox (XMAS-81: the fine layer shifts its rows as the g
     expect(Math.abs(rowShift(0.5, bottom, bottom - 1))).toBeLessThanOrEqual(1);
   });
 
-  it('shiftAt rounds the lean times the height of any real centre; rowShift is shiftAt at the row\'s middle (XMAS-90)', () => {
+  it("shiftAt rounds the lean times the height of any real centre; rowShift is shiftAt at the row's middle (XMAS-90)", () => {
     const bottom = layout.groundTop;
     expect(shiftAt(0.2, bottom, bottom - 51)).toBe(10);
     expect(shiftAt(0.2, bottom, bottom - 2.5)).toBe(Math.round(0.5));
@@ -234,7 +234,7 @@ describe('rowShift and leanBox (XMAS-81: the fine layer shifts its rows as the g
     for (const y of [bottom - 1, bottom - 33, bottom - 80]) expect(rowShift(0.17, bottom, y)).toBe(shiftAt(0.17, bottom, y + 0.5));
   });
 
-  it('grows with height and takes the lean\'s sign', () => {
+  it("grows with height and takes the lean's sign", () => {
     const bottom = layout.groundTop;
     for (const lean of [0.13, 0.5, -0.31]) {
       let last = 0;

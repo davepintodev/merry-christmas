@@ -11,7 +11,7 @@
 // the next step, so the scene can draw partway between two steps.
 // XMAS-131 "Wallpaper Engine build": setFrameCap limits how many frames are drawn a
 // second. A frame over the cap is skipped (no step, no draw) and still asks for the next.
-import { observeSafely, type LoopObserver } from './loop-observer.ts';
+import { type LoopObserver, observeSafely } from './loop-observer.ts';
 import { makeStepper, type Stepper } from './steps.ts';
 
 /**

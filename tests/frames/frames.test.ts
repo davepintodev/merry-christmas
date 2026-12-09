@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { GLOBE_SNOW, SNOW_SETTINGS } from '../../src/scene/snow.ts';
 import { sceneFrame } from '../../src/scene/frame.ts';
+import { GLOBE_SNOW, SNOW_SETTINGS } from '../../src/scene/snow.ts';
 import { referenceFrames, referenceProblems } from '../../tools/frames.ts';
 import { decodePng } from '../../tools/png.ts';
 
@@ -58,7 +58,10 @@ describe('reference pictures in tests/frames', () => {
       for (let j = i + 1; j < pictures.length; j++) {
         const [a, b] = [pictures[i], pictures[j]];
         if (a === undefined || b === undefined) continue;
-        expect(a.picture.some((c, k) => c !== b.picture[k]), `${a.name} and ${b.name} are the same picture`).toBe(true);
+        expect(
+          a.picture.some((c, k) => c !== b.picture[k]),
+          `${a.name} and ${b.name} are the same picture`,
+        ).toBe(true);
       }
     }
   });

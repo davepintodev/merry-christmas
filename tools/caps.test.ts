@@ -2,7 +2,7 @@
 // logic. Classifies dist files into caps, adds up Brotli sizes per cap,
 // formats the table and picks out failures, using made-up file sets.
 import { describe, expect, it } from 'vitest';
-import { CAPS, KB, capsFor, evaluateCaps, failures, formatTable, type CapResult, type CapSetting, type FileSize } from './caps.ts';
+import { CAPS, type CapResult, type CapSetting, capsFor, evaluateCaps, type FileSize, failures, formatTable, KB } from './caps.ts';
 
 function result(results: readonly CapResult[], name: string): CapResult {
   const r = results.find((x) => x.name === name);
@@ -84,9 +84,7 @@ describe('capsFor', () => {
 
 describe('evaluateCaps', () => {
   it('returns one zero result per cap, in cap order, for no files', () => {
-    expect(evaluateCaps([])).toEqual(
-      CAPS.map((c) => ({ name: c.name, files: 0, bytes: 0, limitBytes: c.limitBytes, pass: true })),
-    );
+    expect(evaluateCaps([])).toEqual(CAPS.map((c) => ({ name: c.name, files: 0, bytes: 0, limitBytes: c.limitBytes, pass: true })));
   });
 
   it('adds up bytes and file counts per cap from a made-up file set', () => {
@@ -112,7 +110,10 @@ describe('evaluateCaps', () => {
   });
 
   it('counts missing scene and preview files as zero', () => {
-    const r = evaluateCaps([{ file: 'index.html', bytes: 2_000 }, { file: '_headers', bytes: 100 }]);
+    const r = evaluateCaps([
+      { file: 'index.html', bytes: 2_000 },
+      { file: '_headers', bytes: 100 },
+    ]);
     expect(result(r, 'preview')).toMatchObject({ files: 0, bytes: 0, pass: true });
     expect(result(r, 'globe-ready')).toMatchObject({ files: 1, bytes: 2_000 });
   });
@@ -203,10 +204,13 @@ describe('formatTable', () => {
   });
 
   it('shows FAIL on the failing row only', () => {
-    const rs = evaluateCaps([{ file: 'index.html', bytes: 101 }], [
-      { name: 'before-countdown', limitBytes: 100 },
-      { name: 'preview', limitBytes: 100 },
-    ]);
+    const rs = evaluateCaps(
+      [{ file: 'index.html', bytes: 101 }],
+      [
+        { name: 'before-countdown', limitBytes: 100 },
+        { name: 'preview', limitBytes: 100 },
+      ],
+    );
     const lines = formatTable(rs).split('\n');
     const failRow = lines.find((l) => l.includes('before-countdown')) ?? '';
     const passRow = lines.find((l) => l.includes('preview')) ?? '';

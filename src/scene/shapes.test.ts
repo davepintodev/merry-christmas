@@ -11,12 +11,12 @@
 // visitor being x sin t + z cos t; at turn 0 the house's front faces the visitor.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { masterColours } from '../../art/colours.ts';
-import { drawings, type Drawing } from '../shared/art.generated.ts';
+import { bare, colourAt, type Drawn, FILL_A, FILL_B, hexNum, overPlain, solid } from '../../tests/helpers/scene.ts';
+import { type Drawing, drawings } from '../shared/art.generated.ts';
 import type { PhaseName, PhaseReading } from '../shared/clock.ts';
-import { GLOBE_RADIUS, sceneFrame, sceneLayout, type SceneFrame, type SceneInput, type SceneLayout } from './frame.ts';
+import { GLOBE_RADIUS, type SceneFrame, type SceneInput, type SceneLayout, sceneFrame, sceneLayout } from './frame.ts';
+import { floorDisc, type GlobeShape, globeShapes, type ProjectedFace, projectShape } from './shapes.ts';
 import { drawShapes } from './shapes-draw.ts';
-import { floorDisc, globeShapes, projectShape, type GlobeShape, type ProjectedFace } from './shapes.ts';
-import { bare, colourAt, FILL_A, FILL_B, hexNum, overPlain, solid, type Drawn } from '../../tests/helpers/scene.ts';
 
 // The slice-1 globe (glass, base, lettering, no shapes) is sceneFrame with
 // drawShapes switched off; every other test draws the real shapes.
@@ -46,7 +46,13 @@ const H = 180;
 const SEED = 12345;
 const T = 1_000_000;
 const FULL = 2 * Math.PI;
-const SIZES: [number, number][] = [[W, H], [320, 180], [240, 300], [161, 172], [2 * GLOBE_RADIUS, 172]];
+const SIZES: [number, number][] = [
+  [W, H],
+  [320, 180],
+  [240, 300],
+  [161, 172],
+  [2 * GLOBE_RADIUS, 172],
+];
 /** A mid-tone floor for the shadow, so darker is visible. */
 const FILL_MID = 0x8090a0;
 const LAYOUT = sceneLayout(W, H, SEED);
@@ -54,7 +60,15 @@ const NIGHT: PhaseReading = { from: 'purple-night', to: 'purple-night', share: 0
 /** The rows below the globe's centre still above the base, in the shortest picture. */
 const LOWEST_FREE = Math.min(...SIZES.map(([w, h]) => sceneLayout(w, h, SEED).groundTop - sceneLayout(w, h, SEED).globe.cy));
 
-const HOUSE_DRAWINGS = ['house-wall-front', 'house-wall-back', 'house-wall-left', 'house-wall-right', 'house-roof-front', 'house-roof-back', 'house-chimney'];
+const HOUSE_DRAWINGS = [
+  'house-wall-front',
+  'house-wall-back',
+  'house-wall-left',
+  'house-wall-right',
+  'house-roof-front',
+  'house-roof-back',
+  'house-chimney',
+];
 
 const rgb = (n: number): [number, number, number] => [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 
@@ -63,7 +77,13 @@ const SHADOW_INK = 0x1d3350;
 const SHADOW_SHARE = 0.32;
 
 /** Every colour any drawing uses: the only colours a shape pixel may take besides the floor shade. */
-const SPRITE_COLOURS = new Set<number>(Object.values(drawings).flatMap((d) => Array.from(d.pixels).filter((n) => n !== 0).map((n) => hexNum(masterColours[n - 1] ?? '#000000'))));
+const SPRITE_COLOURS = new Set<number>(
+  Object.values(drawings).flatMap((d) =>
+    Array.from(d.pixels)
+      .filter((n) => n !== 0)
+      .map((n) => hexNum(masterColours[n - 1] ?? '#000000')),
+  ),
+);
 
 /** The largest channel difference between two colours. */
 function distance(a: number, b: number): number {
@@ -87,7 +107,15 @@ function palette(d: Drawing): Set<number> {
   return out;
 }
 
-const input = (over: Partial<SceneInput> = {}): SceneInput => ({ time: T, drag: 0, phase: NIGHT, seed: SEED, width: W, height: H, ...over });
+const input = (over: Partial<SceneInput> = {}): SceneInput => ({
+  time: T,
+  drag: 0,
+  phase: NIGHT,
+  seed: SEED,
+  width: W,
+  height: H,
+  ...over,
+});
 
 /** The slice-1 picture for the same input: the globe without its shapes. */
 function noShapes(over: Partial<SceneInput> = {}): SceneFrame {
@@ -99,7 +127,8 @@ function noShapes(over: Partial<SceneInput> = {}): SceneFrame {
   }
 }
 
-const inCircle = (l: SceneLayout, x: number, y: number, margin: number): boolean => Math.hypot(x + 0.5 - l.globe.cx, y + 0.5 - l.globe.cy) <= l.globe.radius + margin;
+const inCircle = (l: SceneLayout, x: number, y: number, margin: number): boolean =>
+  Math.hypot(x + 0.5 - l.globe.cx, y + 0.5 - l.globe.cy) <= l.globe.radius + margin;
 
 function only<T>(list: readonly T[]): T {
   expect(list.length).toBe(1);
@@ -143,7 +172,12 @@ function nearer(a: GlobeShape, b: GlobeShape, t: number): boolean | undefined {
 }
 
 /** drawShapes over the two plain backgrounds. */
-function drawn(turn: number, shapes: readonly GlobeShape[] = globeShapes, layout: SceneLayout = LAYOUT, phase: PhaseReading = NIGHT): Drawn {
+function drawn(
+  turn: number,
+  shapes: readonly GlobeShape[] = globeShapes,
+  layout: SceneLayout = LAYOUT,
+  phase: PhaseReading = NIGHT,
+): Drawn {
   return overPlain(layout, (pic, width) => drawShapes(pic, width, layout, phase, turn, shapes));
 }
 
@@ -214,7 +248,12 @@ describe('globeShapes: what stands in the globe', () => {
       const side = drawing(`present-${d}-side`);
       expect([p.width, p.depth, p.height], `present design ${d} size`).toEqual([side.width, side.width, side.height]);
     }
-    expect([...count.entries()].sort()).toEqual([[1, 2], [2, 2], [3, 2], [4, 2]]);
+    expect([...count.entries()].sort()).toEqual([
+      [1, 2],
+      [2, 2],
+      [3, 2],
+      [4, 2],
+    ]);
   });
 
   it('lays the floor disc below the globe centre, inside the glass and its rim, and above the base in the shortest picture', () => {
@@ -227,7 +266,12 @@ describe('globeShapes: what stands in the globe', () => {
   it('stands every footprint wholly on the floor disc', () => {
     expect(globeShapes.length).toBeGreaterThan(0);
     for (const s of globeShapes) {
-      for (const [x, z] of [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const) {
+      for (const [x, z] of [
+        [-1, -1],
+        [-1, 1],
+        [1, -1],
+        [1, 1],
+      ] as const) {
         const d = Math.hypot(s.x + (x * s.width) / 2, s.z + (z * s.depth) / 2);
         expect(d, `${s.kind} ${s.design ?? ''} at ${s.x},${s.z}: corner off the floor`).toBeLessThanOrEqual(floorDisc.radius);
       }
@@ -265,7 +309,8 @@ describe('projectShape: turning a shape about the globe axis', () => {
     for (let k = 0; k <= 15; k++) {
       const t = k * 0.1;
       expect(Math.abs(extentX(get(t, 'house-wall-front')) - 28 * Math.cos(t)), `turn ${t}: front wall width`).toBeLessThanOrEqual(0.25);
-      if (k > 0) expect(Math.abs(extentX(get(t, 'house-wall-right')) - 18 * Math.sin(t)), `turn ${t}: side wall width`).toBeLessThanOrEqual(0.25);
+      if (k > 0)
+        expect(Math.abs(extentX(get(t, 'house-wall-right')) - 18 * Math.sin(t)), `turn ${t}: side wall width`).toBeLessThanOrEqual(0.25);
     }
     for (const t of [0, Math.PI]) {
       const wall = get(t, t === 0 ? 'house-wall-front' : 'house-wall-back');
@@ -275,7 +320,9 @@ describe('projectShape: turning a shape about the globe axis', () => {
     for (const t of [0, 0.4, 1, 1.4, -0.7, 5.5]) {
       const front = get(t, 'house-wall-front');
       const centre = xs(front).reduce((sum, x) => sum + x, 0) / front.corners.length;
-      expect(Math.abs(centre - spin(house.x, house.z + house.depth / 2, t)[0]), `turn ${t}: front wall centre across`).toBeLessThanOrEqual(0.25);
+      expect(Math.abs(centre - spin(house.x, house.z + house.depth / 2, t)[0]), `turn ${t}: front wall centre across`).toBeLessThanOrEqual(
+        0.25,
+      );
     }
   });
 
@@ -312,10 +359,12 @@ describe('projectShape: turning a shape about the globe axis', () => {
       for (const t of [FULL, -FULL, 2 * FULL]) {
         const again = projectShape(s, t);
         expect(names(again), `${s.kind} turn ${t}`).toEqual(names(zero));
-        again.forEach((f, i) => f.corners.forEach((c, j) => {
-          expect(c[0]).toBeCloseTo(zero[i]?.corners[j]?.[0] ?? Number.NaN, 9);
-          expect(c[1]).toBeCloseTo(zero[i]?.corners[j]?.[1] ?? Number.NaN, 9);
-        }));
+        again.forEach((f, i) =>
+          f.corners.forEach((c, j) => {
+            expect(c[0]).toBeCloseTo(zero[i]?.corners[j]?.[0] ?? Number.NaN, 9);
+            expect(c[1]).toBeCloseTo(zero[i]?.corners[j]?.[1] ?? Number.NaN, 9);
+          }),
+        );
       }
       const neg = projectShape(s, -0.5);
       const pos = projectShape(s, FULL - 0.5);
@@ -331,7 +380,9 @@ describe('projectShape: turning a shape about the globe axis', () => {
         const t = (k * FULL) / 72;
         for (const f of projectShape(s, t)) {
           for (const [x, y] of f.corners) {
-            expect(Math.hypot(x, y), `${s.kind} turn ${t.toFixed(2)} ${f.drawing}: corner past the rim`).toBeLessThanOrEqual(GLOBE_RADIUS - 2.5);
+            expect(Math.hypot(x, y), `${s.kind} turn ${t.toFixed(2)} ${f.drawing}: corner past the rim`).toBeLessThanOrEqual(
+              GLOBE_RADIUS - 2.5,
+            );
             expect(y, `${s.kind} turn ${t.toFixed(2)} ${f.drawing}: corner over the base`).toBeLessThanOrEqual(LOWEST_FREE);
           }
         }
@@ -386,7 +437,8 @@ describe('drawShapes: the shapes in the picture', () => {
       expect(covered.length).toBeGreaterThan(0);
       for (const [name, phase] of READINGS) {
         const d = drawn(turn, globeShapes, LAYOUT, phase);
-        for (const i of covered) if (d.a[i] !== first.a[i]) expect.fail(`${name} turn ${turn}: shape pixel ${i % W},${Math.floor(i / W)} changed colour`);
+        for (const i of covered)
+          if (d.a[i] !== first.a[i]) expect.fail(`${name} turn ${turn}: shape pixel ${i % W},${Math.floor(i / W)} changed colour`);
       }
     }
   });
@@ -408,12 +460,17 @@ describe('drawShapes: the shapes in the picture', () => {
           const iNearer = nearer(si, sj, turn);
           if (iNearer === undefined) continue;
           const [near, far, nearAlone] = iNearer ? [si, sj, ai] : [sj, si, aj];
-          for (const order of [[near, far], [far, near]]) {
+          for (const order of [
+            [near, far],
+            [far, near],
+          ]) {
             const d = drawn(turn, order);
             for (const p of both) {
               overlaps++;
               if (d.a[p] !== nearAlone.a[p]) {
-                expect.fail(`turn ${turn}: ${far.kind} at ${far.x},${far.z} drawn over the nearer ${near.kind} at ${near.x},${near.z} (pixel ${p % W},${Math.floor(p / W)})`);
+                expect.fail(
+                  `turn ${turn}: ${far.kind} at ${far.x},${far.z} drawn over the nearer ${near.kind} at ${near.x},${near.z} (pixel ${p % W},${Math.floor(p / W)})`,
+                );
               }
             }
           }
@@ -425,7 +482,10 @@ describe('drawShapes: the shapes in the picture', () => {
 
   it('draws the same picture whatever order the shapes are listed in, and nothing for an empty list', () => {
     const reversed = [...globeShapes].reverse();
-    const shuffled = globeShapes.map((s, i) => [s, (i * 7) % 10] as const).sort((a, b) => a[1] - b[1]).map(([s]) => s);
+    const shuffled = globeShapes
+      .map((s, i) => [s, (i * 7) % 10] as const)
+      .sort((a, b) => a[1] - b[1])
+      .map(([s]) => s);
     for (const turn of [0, 1.1, 3.9]) {
       const want = Array.from(drawn(turn).a);
       expect(Array.from(drawn(turn, reversed).a), `turn ${turn} reversed`).toEqual(want);
@@ -434,27 +494,34 @@ describe('drawShapes: the shapes in the picture', () => {
     expect(drawn(0.7, []).a.every((c) => c === FILL_A)).toBe(true);
   });
 
-  it.each(SIZES)('changes nothing outside the glass (inside its rim) and nothing on the base rows at %s x %s, at every turn', (width, height) => {
-    const layout = sceneLayout(width, height, SEED);
-    let touched = 0;
-    for (let k = 0; k < 12; k++) {
-      const turn = (k * FULL) / 12;
-      const d = drawn(turn, globeShapes, layout);
-      for (let i = 0; i < d.a.length; i++) {
-        if (bare(d, i)) continue;
-        touched++;
-        const x = i % width;
-        const y = Math.floor(i / width);
-        if (!inCircle(layout, x, y, -1)) expect.fail(`turn ${turn.toFixed(2)}: pixel ${x},${y} outside the glass was drawn`);
-        if (y >= layout.groundTop) expect.fail(`turn ${turn.toFixed(2)}: pixel ${x},${y} on the base was drawn`);
+  it.each(SIZES)(
+    'changes nothing outside the glass (inside its rim) and nothing on the base rows at %s x %s, at every turn',
+    (width, height) => {
+      const layout = sceneLayout(width, height, SEED);
+      let touched = 0;
+      for (let k = 0; k < 12; k++) {
+        const turn = (k * FULL) / 12;
+        const d = drawn(turn, globeShapes, layout);
+        for (let i = 0; i < d.a.length; i++) {
+          if (bare(d, i)) continue;
+          touched++;
+          const x = i % width;
+          const y = Math.floor(i / width);
+          if (!inCircle(layout, x, y, -1)) expect.fail(`turn ${turn.toFixed(2)}: pixel ${x},${y} outside the glass was drawn`);
+          if (y >= layout.groundTop) expect.fail(`turn ${turn.toFixed(2)}: pixel ${x},${y} on the base was drawn`);
+        }
       }
-    }
-    expect(touched).toBeGreaterThan(0);
-  });
+      expect(touched).toBeGreaterThan(0);
+    },
+  );
 
-  it('turns the shapes in whole pixels: every pixel is untouched, wholly one of the drawings\' colours, or the flat floor shade, never a mix, at every small step of the turn', () => {
+  it("turns the shapes in whole pixels: every pixel is untouched, wholly one of the drawings' colours, or the flat floor shade, never a mix, at every small step of the turn", () => {
     const shade = (under: number): number => {
-      const [r, g, b] = rgb(under).map((u, k) => Math.round(u + ((rgb(SHADOW_INK)[k] ?? 0) - u) * SHADOW_SHARE)) as [number, number, number];
+      const [r, g, b] = rgb(under).map((u, k) => Math.round(u + ((rgb(SHADOW_INK)[k] ?? 0) - u) * SHADOW_SHARE)) as [
+        number,
+        number,
+        number,
+      ];
       return (r << 16) | (g << 8) | b;
     };
     // Overlapping shadows take their shade once, so the flat shade may still repeat across separate shadows.
@@ -480,13 +547,22 @@ describe('drawShapes: the shapes in the picture', () => {
           if (bare(next, i)) continue;
           if (solid(next, i)) {
             solidSeen++;
-            expect(SPRITE_COLOURS.has(next.a[i] ?? -1), `turn ${turn.toFixed(2)}: pixel ${i % W},${Math.floor(i / W)} is not a drawing colour`).toBe(true);
+            expect(
+              SPRITE_COLOURS.has(next.a[i] ?? -1),
+              `turn ${turn.toFixed(2)}: pixel ${i % W},${Math.floor(i / W)} is not a drawing colour`,
+            ).toBe(true);
             continue;
           }
           // Otherwise the floor's one flat shadow shade over whatever is under it.
           shadeSeen++;
-          expect(nearestShade(next.a[i] ?? 0, FILL_A), `turn ${turn.toFixed(2)}: pixel ${i % W},${Math.floor(i / W)} over the first background`).toBeLessThanOrEqual(2);
-          expect(nearestShade(next.b[i] ?? 0, FILL_B), `turn ${turn.toFixed(2)}: pixel ${i % W},${Math.floor(i / W)} over the second background`).toBeLessThanOrEqual(2);
+          expect(
+            nearestShade(next.a[i] ?? 0, FILL_A),
+            `turn ${turn.toFixed(2)}: pixel ${i % W},${Math.floor(i / W)} over the first background`,
+          ).toBeLessThanOrEqual(2);
+          expect(
+            nearestShade(next.b[i] ?? 0, FILL_B),
+            `turn ${turn.toFixed(2)}: pixel ${i % W},${Math.floor(i / W)} over the second background`,
+          ).toBeLessThanOrEqual(2);
         }
         expect(moved, `turn ${turn.toFixed(2)}: pixels that moved`).toBeGreaterThan(0);
         prev = next;
@@ -522,7 +598,7 @@ describe('drawShapes: the shapes in the picture', () => {
     }
   });
 
-  it('casts the shapes\' shadows on the floor, darker than it and away from the disc at the top left, whatever the turn', () => {
+  it("casts the shapes' shadows on the floor, darker than it and away from the disc at the top left, whatever the turn", () => {
     const { cy } = LAYOUT.globe;
     for (const turn of [0, 1.3, Math.PI, 4.5]) {
       const picture = new Uint32Array(W * H).fill(FILL_MID);
@@ -538,37 +614,45 @@ describe('drawShapes: the shapes in the picture', () => {
         }
         const c = picture[i] ?? FILL_MID;
         if (c === FILL_MID) continue;
-        if (brightness(c) >= brightness(FILL_MID)) expect.fail(`turn ${turn}: pixel ${x},${y} off every shape was drawn and is not a darker shadow`);
+        if (brightness(c) >= brightness(FILL_MID))
+          expect.fail(`turn ${turn}: pixel ${x},${y} off every shape was drawn and is not a darker shadow`);
         if (y < cy + floorDisc.y - floorDisc.radius) expect.fail(`turn ${turn}: shadow pixel ${x},${y} above the floor`);
         shadow++;
         shadowX += x;
       }
       expect(shadow, `turn ${turn}: shadow pixels on the floor`).toBeGreaterThanOrEqual(10);
       // At π the tallest pines stand at the disc's right rim, where the disc clips their shadows, so the mean is not checked there.
-      if (turn !== Math.PI) expect(shadowX / shadow, `turn ${turn}: shadows fall right of the shapes, away from the light`).toBeGreaterThan(bodyX / bodies);
+      if (turn !== Math.PI)
+        expect(shadowX / shadow, `turn ${turn}: shadows fall right of the shapes, away from the light`).toBeGreaterThan(bodyX / bodies);
     }
   });
 
-  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])('throws a RangeError for a turn of %s (projectShape and drawShapes) and leaves the picture alone', (turn) => {
-    expect(() => projectShape(only(houses()), turn)).toThrow(RangeError);
-    const picture = new Uint32Array(W * H).fill(FILL_A);
-    expect(() => drawShapes(picture, W, LAYOUT, NIGHT, turn)).toThrow(RangeError);
-    expect(picture.every((c) => c === FILL_A)).toBe(true);
-  });
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    'throws a RangeError for a turn of %s (projectShape and drawShapes) and leaves the picture alone',
+    (turn) => {
+      expect(() => projectShape(only(houses()), turn)).toThrow(RangeError);
+      const picture = new Uint32Array(W * H).fill(FILL_A);
+      expect(() => drawShapes(picture, W, LAYOUT, NIGHT, turn)).toThrow(RangeError);
+      expect(picture.every((c) => c === FILL_A)).toBe(true);
+    },
+  );
 });
 
 /** The convex hull of points, anticlockwise in screen terms (Andrew's monotone chain). */
 function hull(points: readonly (readonly [number, number])[]): [number, number][] {
   const p = [...points].map(([x, y]): [number, number] => [x, y]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const cross = (o: [number, number], a: [number, number], b: [number, number]): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const cross = (o: [number, number], a: [number, number], b: [number, number]): number =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const lower: [number, number][] = [];
   for (const q of p) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2] as [number, number], lower[lower.length - 1] as [number, number], q) <= 0) lower.pop();
+    while (lower.length >= 2 && cross(lower[lower.length - 2] as [number, number], lower[lower.length - 1] as [number, number], q) <= 0)
+      lower.pop();
     lower.push(q);
   }
   const upper: [number, number][] = [];
   for (const q of [...p].reverse()) {
-    while (upper.length >= 2 && cross(upper[upper.length - 2] as [number, number], upper[upper.length - 1] as [number, number], q) <= 0) upper.pop();
+    while (upper.length >= 2 && cross(upper[upper.length - 2] as [number, number], upper[upper.length - 1] as [number, number], q) <= 0)
+      upper.pop();
     upper.push(q);
   }
   return [...lower.slice(0, -1), ...upper.slice(0, -1)];
@@ -585,7 +669,10 @@ function depthInside(px: number, py: number, ring: readonly (readonly [number, n
   return insidePolygon(px, py, ring) ? best : -best;
 }
 
-interface ColourRange { lo: [number, number, number]; hi: [number, number, number] }
+interface ColourRange {
+  lo: [number, number, number];
+  hi: [number, number, number];
+}
 
 /**
  * The range, channel by channel, of the colours a face's drawing shows under
@@ -597,7 +684,12 @@ interface ColourRange { lo: [number, number, number]; hi: [number, number, numbe
 function colourRange(f: ProjectedFace, layout: SceneLayout, x: number, y: number): ColourRange | undefined {
   if (f.corners.length !== 4) return undefined;
   const d = drawing(f.drawing);
-  const [a, b, , c] = f.corners as [readonly [number, number], readonly [number, number], readonly [number, number], readonly [number, number]];
+  const [a, b, , c] = f.corners as [
+    readonly [number, number],
+    readonly [number, number],
+    readonly [number, number],
+    readonly [number, number],
+  ];
   const ux = (b[0] - a[0]) / d.width;
   const uy = (b[1] - a[1]) / d.width;
   const vx = (c[0] - a[0]) / d.height;
@@ -606,14 +698,20 @@ function colourRange(f: ProjectedFace, layout: SceneLayout, x: number, y: number
   if (Math.abs(det) < 0.05) return undefined;
   const us: number[] = [];
   const vs: number[] = [];
-  for (const [ox, oy] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
+  for (const [ox, oy] of [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ] as const) {
     const dx = x + ox - layout.globe.cx - a[0];
     const dy = y + oy - layout.globe.cy - a[1];
     us.push((vy * dx - vx * dy) / det);
     vs.push((-uy * dx + ux * dy) / det);
   }
   const EPS = 1e-6;
-  if (Math.min(...us) < -EPS || Math.max(...us) > d.width + EPS || Math.min(...vs) < -EPS || Math.max(...vs) > d.height + EPS) return undefined;
+  if (Math.min(...us) < -EPS || Math.max(...us) > d.width + EPS || Math.min(...vs) < -EPS || Math.max(...vs) > d.height + EPS)
+    return undefined;
   const lo: [number, number, number] = [255, 255, 255];
   const hi: [number, number, number] = [0, 0, 0];
   for (let v = Math.max(0, Math.floor(Math.min(...vs) + EPS)); v < Math.min(d.height, Math.ceil(Math.max(...vs) - EPS)); v++) {
@@ -673,7 +771,7 @@ describe('drawShapes: the house is one solid, its own faces hiding each other', 
   // pixel shows one face's colour, never the average of the two. Shared edges
   // still blend: those pixels lie on no face's whole interior, so they are not
   // checked here, and the outline test above keeps them solid.
-  it('shows one face\'s own colour, never a mix of two, wherever the house\'s faces overlap', () => {
+  it("shows one face's own colour, never a mix of two, wherever the house's faces overlap", () => {
     const house = only(houses());
     let overlaps = 0;
     const mixed: string[] = [];
@@ -698,7 +796,12 @@ describe('drawShapes: the house is one solid, its own faces hiding each other', 
   }, 60_000);
 
   /** The chimney pixels that a roof slope overlaps, and those among them not showing the slope's colours. */
-  function chimneyUnderRoof(turn: number, faces: readonly ProjectedFace[], d: Drawn, rows?: [number, number]): { checked: number; wrong: string[] } {
+  function chimneyUnderRoof(
+    turn: number,
+    faces: readonly ProjectedFace[],
+    d: Drawn,
+    rows?: [number, number],
+  ): { checked: number; wrong: string[] } {
     const chimney = face(faces, 'house-chimney');
     if (chimney === undefined) expect.fail(`no chimney at turn ${turn.toFixed(2)}`);
     const roofs = faces.filter((f) => f.drawing.startsWith('house-roof-'));
@@ -713,7 +816,8 @@ describe('drawShapes: the house is one solid, its own faces hiding each other', 
         if (over.length === 0) continue;
         checked++;
         const got = d.a[y * W + x] ?? -1;
-        if (!over.some((r) => withinRange(got, r)) && wrong.length < 8) wrong.push(`turn ${turn.toFixed(2)} pixel ${x},${y}: ${hex(got)} is not in the roof slope's colours`);
+        if (!over.some((r) => withinRange(got, r)) && wrong.length < 8)
+          wrong.push(`turn ${turn.toFixed(2)} pixel ${x},${y}: ${hex(got)} is not in the roof slope's colours`);
       }
     }
     return { checked, wrong };
@@ -756,35 +860,40 @@ describe('drawShapes: the house is one solid, its own faces hiding each other', 
 });
 
 describe('sceneFrame: the shapes in the globe', () => {
-  it('draws the shapes inside the globe: the picture differs from the slice-1 globe, showing drawShapes\' covered pixels', () => {
+  it("draws the shapes inside the globe: the picture differs from the slice-1 globe, showing drawShapes' covered pixels", () => {
     for (const [name, phase] of READINGS.slice(0, 4)) {
       const f = sceneFrame(input({ phase, turn: 0 }));
       const d = drawn(0, globeShapes, f.layout, phase);
       const covered = solidIndexes(d);
       expect(covered.length).toBeGreaterThan(0);
       const shown = covered.filter((i) => f.picture[i] === d.a[i]).length;
-      expect(shown / covered.length, `${name}: share of the shapes shown as drawn (reflections may pass over some)`).toBeGreaterThanOrEqual(0.8);
+      expect(shown / covered.length, `${name}: share of the shapes shown as drawn (reflections may pass over some)`).toBeGreaterThanOrEqual(
+        0.8,
+      );
     }
   });
 
-  it.each(SIZES)('changes nothing outside the glass and nothing on the base compared with the slice-1 globe at %s x %s', (width, height) => {
-    for (const [name, phase] of [READINGS[0], READINGS[4]] as [string, PhaseReading][]) {
-      for (const turn of [0, 1.3, 4]) {
-        const f = sceneFrame(input({ width, height, phase, turn }));
-        const b = noShapes({ width, height, phase, turn });
-        let changed = 0;
-        for (let i = 0; i < f.picture.length; i++) {
-          if (f.picture[i] === b.picture[i]) continue;
-          changed++;
-          const x = i % width;
-          const y = Math.floor(i / width);
-          if (!inCircle(f.layout, x, y, -1)) expect.fail(`${name} turn ${turn}: pixel ${x},${y} outside the glass changed`);
-          if (y >= f.layout.groundTop) expect.fail(`${name} turn ${turn}: pixel ${x},${y} on the base changed`);
+  it.each(SIZES)(
+    'changes nothing outside the glass and nothing on the base compared with the slice-1 globe at %s x %s',
+    (width, height) => {
+      for (const [name, phase] of [READINGS[0], READINGS[4]] as [string, PhaseReading][]) {
+        for (const turn of [0, 1.3, 4]) {
+          const f = sceneFrame(input({ width, height, phase, turn }));
+          const b = noShapes({ width, height, phase, turn });
+          let changed = 0;
+          for (let i = 0; i < f.picture.length; i++) {
+            if (f.picture[i] === b.picture[i]) continue;
+            changed++;
+            const x = i % width;
+            const y = Math.floor(i / width);
+            if (!inCircle(f.layout, x, y, -1)) expect.fail(`${name} turn ${turn}: pixel ${x},${y} outside the glass changed`);
+            if (y >= f.layout.groundTop) expect.fail(`${name} turn ${turn}: pixel ${x},${y} on the base changed`);
+          }
+          expect(changed, `${name} turn ${turn}: pixels the shapes changed`).toBeGreaterThan(0);
         }
-        expect(changed, `${name} turn ${turn}: pixels the shapes changed`).toBeGreaterThan(0);
       }
-    }
-  });
+    },
+  );
 
   it('casts the shadows on the glass floor: off the shapes, every change from the slice-1 globe is darker', () => {
     for (const [name, phase] of READINGS) {
@@ -794,7 +903,8 @@ describe('sceneFrame: the shapes in the globe', () => {
       let darker = 0;
       for (let i = 0; i < f.picture.length; i++) {
         if (mask[i] === 1 || f.picture[i] === b.picture[i]) continue;
-        if (brightness(f.picture[i] ?? 0) >= brightness(b.picture[i] ?? 0)) expect.fail(`${name}: pixel ${i % W},${Math.floor(i / W)} off the shapes is not a darker shadow`);
+        if (brightness(f.picture[i] ?? 0) >= brightness(b.picture[i] ?? 0))
+          expect.fail(`${name}: pixel ${i % W},${Math.floor(i / W)} off the shapes is not a darker shadow`);
         darker++;
       }
       expect(darker, `${name}: shadow pixels`).toBeGreaterThanOrEqual(10);

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { masterColours } from '../../art/colours.ts';
-import { maxColoursPerObject, objects, type ArtObject } from '../../art/objects.ts';
+import { type ArtObject, maxColoursPerObject, objects } from '../../art/objects.ts';
 import { sheets } from '../../art/sheets.ts';
 import { buildArt, type SheetSpec } from '../../tools/art.ts';
 import { useTempDirs } from '../helpers/temp.ts';
@@ -55,7 +55,11 @@ function allObjects(): readonly ArtObject[] {
 describe('the art build on the real sheets', () => {
   it('passes: every sheet is its fixed size and uses only master-list colours', () => {
     expect(built.error, String(built.error)).toBeUndefined();
-    for (const f of NEW_SHEET_FILES) expect(sheets.map((s) => s.file), f).toContain(f);
+    for (const f of NEW_SHEET_FILES)
+      expect(
+        sheets.map((s) => s.file),
+        f,
+      ).toContain(f);
   });
 
   it('packs every object from its own sheet at its own size', () => {
@@ -69,7 +73,6 @@ describe('the art build on the real sheets', () => {
 });
 
 describe('rough drawings', () => {
-
   it('uses no more than maxColoursPerObject distinct colours in any object', () => {
     expect(maxColoursPerObject).toBeGreaterThan(0);
     for (const o of allObjects()) {
@@ -83,5 +86,4 @@ describe('rough drawings', () => {
       for (const p of drawingOf(o).pixels) expect(p, o.name).toBeLessThanOrEqual(masterColours.length);
     }
   });
-
 });

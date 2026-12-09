@@ -4,16 +4,16 @@
 // clock), the loop is captured instead of run, the snow runtime records each step
 // and the frame source records what it is asked for.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { leanBox, rowShift } from '../scene/lean.ts';
-import { sceneLayout, type SceneInput } from '../scene/frame.ts';
-import { snowDrawList, type SnowStep as DrawnFlake } from '../scene/snow-draw-list.ts';
-import { GLOBE_SNOW, type GlobeSnow } from '../scene/snow.ts';
-import type { FineFrame } from './fine-layer.ts';
+import { type SceneInput, sceneLayout } from '../scene/frame.ts';
 import { glassLayer } from '../scene/glass-layer.ts';
+import { leanBox, rowShift } from '../scene/lean.ts';
+import { GLOBE_SNOW, type GlobeSnow } from '../scene/snow.ts';
+import { type SnowStep as DrawnFlake, snowDrawList } from '../scene/snow-draw-list.ts';
+import { phaseAt } from '../shared/clock.ts';
 import { DRAG_SETTINGS } from './drag.ts';
+import type { FineFrame } from './fine-layer.ts';
 import type { LoopScene } from './loop.ts';
 import { STEP_MS } from './steps.ts';
-import { phaseAt } from '../shared/clock.ts';
 
 type SnowStep = { turn: number; raise?: number; push?: { x: number; y: number; z: number }; width: number; height: number };
 type Listener = (event: unknown) => void;
@@ -85,7 +85,11 @@ vi.mock('./frames.ts', async (importOriginal) => {
 });
 
 class FakeImageData {
-  constructor(public data: Uint8ClampedArray, public width: number, public height: number) {}
+  constructor(
+    public data: Uint8ClampedArray,
+    public width: number,
+    public height: number,
+  ) {}
 }
 
 /** Client pixels are three times art pixels, with the canvas's corner at (10, 20). */
@@ -132,14 +136,34 @@ let canvas: FakeCanvas;
 let nowMs = 0;
 
 beforeEach(() => {
-  Object.assign(captured, { scene: null, inputs: [], snowSteps: [], realFrames: false, fineResult: true, fineFrames: [], puts: [], listenersAtLoopStart: -1, loopStarts: 0 });
+  Object.assign(captured, {
+    scene: null,
+    inputs: [],
+    snowSteps: [],
+    realFrames: false,
+    fineResult: true,
+    fineFrames: [],
+    puts: [],
+    listenersAtLoopStart: -1,
+    loopStarts: 0,
+  });
   vi.resetModules();
   nowMs = 0;
   canvas = new FakeCanvas();
   canvasRef.current = canvas;
-  vi.stubGlobal('window', { devicePixelRatio: 1, innerWidth: 800, innerHeight: 600, requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined });
+  vi.stubGlobal('window', {
+    devicePixelRatio: 1,
+    innerWidth: 800,
+    innerHeight: 600,
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => undefined,
+  });
   // The page's markup here is the scene canvas alone: no pause button, so the scene runs without one (XMAS-45b).
-  vi.stubGlobal('document', { querySelector: (selector: string) => (selector === 'canvas#scene' ? canvas : null), hidden: false, addEventListener: () => undefined });
+  vi.stubGlobal('document', {
+    querySelector: (selector: string) => (selector === 'canvas#scene' ? canvas : null),
+    hidden: false,
+    addEventListener: () => undefined,
+  });
   vi.stubGlobal('ImageData', FakeImageData);
   vi.stubGlobal('performance', { now: () => nowMs, mark: () => undefined });
 });
@@ -149,7 +173,6 @@ afterEach(() => {
   vi.useRealTimers();
   canvasRef.current = null;
 });
-
 
 async function loadScene(search = ''): Promise<LoopScene> {
   vi.stubGlobal('location', { search });
@@ -356,17 +379,20 @@ describe('a drag turns the globe', () => {
   it.each([
     ['sideways', 40],
     ['the other way', -25],
-  ])('turns it by the turn per art pixel for each art pixel moved %s (client to art pixels), feeds the snow that turn, and keeps it after the finger lifts', async (_way, dx) => {
-    const scene = await loadDragScene();
-    const before = turnOf(scene);
-    dragBy(dx, 0, 0.5);
-    scene.step();
-    const after = turnOf(scene);
-    expect(after).toBeCloseTo(before - dx * DRAG_SETTINGS.turnPerPixel, 9);
-    expect(lastSnow().turn).toBeCloseTo(after, 12);
-    stepN(scene, 1200);
-    expect(turnOf(scene), 'no auto turn, no spring-back').toBeCloseTo(after, 12);
-  });
+  ])(
+    'turns it by the turn per art pixel for each art pixel moved %s (client to art pixels), feeds the snow that turn, and keeps it after the finger lifts',
+    async (_way, dx) => {
+      const scene = await loadDragScene();
+      const before = turnOf(scene);
+      dragBy(dx, 0, 0.5);
+      scene.step();
+      const after = turnOf(scene);
+      expect(after).toBeCloseTo(before - dx * DRAG_SETTINGS.turnPerPixel, 9);
+      expect(lastSnow().turn).toBeCloseTo(after, 12);
+      stepN(scene, 1200);
+      expect(turnOf(scene), 'no auto turn, no spring-back').toBeCloseTo(after, 12);
+    },
+  );
 
   it('the turn moves only when the scene steps, not when it draws', async () => {
     const scene = await loadDragScene();
@@ -437,7 +463,10 @@ describe('the snow gets the stir and the push, once per step', () => {
     stepN(scene, 3);
     expect(captured.snowSteps).toHaveLength(3);
     expect(captured.snowSteps[0]?.raise ?? 0).toBeCloseTo(5 * DRAG_SETTINGS.stirPerPixel, 9);
-    expect(captured.snowSteps.slice(1).map((s) => s.raise ?? 0), 'several steps in one frame spend the stir once').toEqual([0, 0]);
+    expect(
+      captured.snowSteps.slice(1).map((s) => s.raise ?? 0),
+      'several steps in one frame spend the stir once',
+    ).toEqual([0, 0]);
     scene.draw();
     scene.draw();
     expect(captured.snowSteps).toHaveLength(3);
@@ -541,11 +570,15 @@ describe('the scene page draws the globe snow (XMAS-84)', () => {
   describe('with no 2d context on the fine layer', () => {
     const BEHIND = 0xaebcf0;
     const WHITE = 0xffffff;
-    const pixel = (rgba: Uint8ClampedArray, width: number, x: number, y: number): number => ((rgba[(y * width + x) * 4] ?? 0) << 16) | ((rgba[(y * width + x) * 4 + 1] ?? 0) << 8) | (rgba[(y * width + x) * 4 + 2] ?? 0);
+    const pixel = (rgba: Uint8ClampedArray, width: number, x: number, y: number): number =>
+      ((rgba[(y * width + x) * 4] ?? 0) << 16) | ((rgba[(y * width + x) * 4 + 1] ?? 0) << 8) | (rgba[(y * width + x) * 4 + 2] ?? 0);
     const lastPut = (): Uint8ClampedArray => captured.puts[captured.puts.length - 1] ?? expect.fail('nothing was put on the scene canvas');
 
     /** Steps once, then sets every flake to one given flake, in place, and draws twice (the first frame leaves the shape bodies out). */
-    async function drawWith(flake: { x: number; y: number; z: number }, lean = false): Promise<{ input: SceneInput; rgba: Uint8ClampedArray }> {
+    async function drawWith(
+      flake: { x: number; y: number; z: number },
+      lean = false,
+    ): Promise<{ input: SceneInput; rgba: Uint8ClampedArray }> {
       captured.realFrames = true;
       captured.fineResult = false;
       const scene = await loadDragScene();
@@ -737,7 +770,7 @@ describe('pausing the scene (XMAS-45a)', () => {
 describe('the scene page gives the glass to the fine layer (XMAS-92b)', () => {
   const glassOfFrame = (): FineFrame['glass'] => (captured.fineFrames[captured.fineFrames.length - 1] as FineFrame | undefined)?.glass;
 
-  it('with the fine layer on asks for the frame with glassApart true and hands the fine layer that turn\'s glass', async () => {
+  it("with the fine layer on asks for the frame with glassApart true and hands the fine layer that turn's glass", async () => {
     captured.realFrames = true;
     const scene = await loadDragScene();
     leanBy(scene);

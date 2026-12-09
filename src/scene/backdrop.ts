@@ -7,15 +7,41 @@
 // in the phase's palette, so phases and blends just swap colours.
 import { mixHex } from '../countdown/colours.ts';
 import type { PhaseName } from '../shared/clock.ts';
-import type { Rect, SceneLayout } from './frame.ts';
-
 import {
-  BELLY, BLUE, BULB, CLOUD_BODY, CLOUD_LIT, CLOUD_SHADE, FAR_HILL, FAR_PINE_LIT, FAR_PINE_SHADE, FAR_SHADE, FLOOR_LIGHT, FLOOR_SHADE, GREEN, MID_HILL,
-  MID_RIM, MID_SHADE, NEAR_HILL, NEAR_RIM, NEAR_SHADE, NEAR_SPECK, NONE, PINE_LIT, PINE_SHADE, RED, ROCK, ROCK_LIT, SNOW_CAP, SPARKLE, TRUNK, TUFT,
+  BLUE,
+  BULB,
+  CLOUD_BODY,
+  CLOUD_LIT,
+  CLOUD_SHADE,
+  FAR_HILL,
+  FAR_PINE_LIT,
+  FAR_PINE_SHADE,
+  FAR_SHADE,
+  FLOOR_LIGHT,
+  FLOOR_SHADE,
+  GREEN,
+  MID_HILL,
+  MID_RIM,
+  MID_SHADE,
+  NEAR_HILL,
+  NEAR_RIM,
+  NEAR_SHADE,
+  NEAR_SPECK,
+  NONE,
+  PINE_LIT,
+  PINE_SHADE,
+  RED,
+  ROCK,
+  ROCK_LIT,
+  SNOW_CAP,
+  SPARKLE,
+  TRUNK,
+  TUFT,
 } from './backdrop-codes.ts';
 import { BASE_TOP_ROWS, BASE_WIDTH } from './base-fine.ts';
+import type { Rect, SceneLayout } from './frame.ts';
 import { BASE_SINK } from './globe.ts';
-import { bird, bunny, bunnyFacingLeft, BUNNY_SIZE, cabin, CABIN, fence, gifts, topStar, type BunnySpot, type Put } from './scenery.ts';
+import { type BunnySpot, bird, bunny, bunnyFacingLeft, CABIN, cabin, fence, gifts, type Put, topStar } from './scenery.ts';
 
 /** A seeded PRNG (mulberry32); the scene's only randomness. */
 export function random(seed: number): () => number {
@@ -43,10 +69,170 @@ const PALETTE: Record<PhaseName, readonly string[]> = {
 
 /** The colours of codes 11 to 49, in the order of the constants above (hill shades and specks, the middle ridge, snow on branches, trunks, then the floor's shade, light, sparkle, rocks and tufts). */
 const EXTRA: Record<PhaseName, readonly string[]> = {
-  dawn: ['#9a78a6', '#b4a0d2', '#fff6fa', '#9c7eb0', '#8a6c9e', '#d8c0d8', '#fff0f6', '#4a3050', '#e4d2ee', '#ffffff', '#ffffff', '#6c5a86', '#9a88b4', '#8a6a8c', '#7a4a5e', '#5e3850', '#ffd890', '#e8d8ec', '#3b3a6e', '#ffe0a0', '#6a5a88', '#8a6a7a', '#b49aa8', '#fff6fa', '#2c2040', '#9a6678', '#f4eaff', '#ffe2a8', '#f0b060', '#2f7a5a', '#d8424e', '#f4a0b8', '#2c2040', '#5a4a8a', '#f0d0d8', '#5a8ae0', '#4ac080', '#f08a30', '#7a5a68'],
-  'frosty-morning': ['#a6c4e2', '#a4bfdc', '#ffffff', '#9fc0e0', '#8cb0d2', '#e4f2ff', '#ffffff', '#4a3a3a', '#cfe2f6', '#ffffff', '#ffffff', '#6a7f98', '#9fb4cc', '#7a8a6a', '#8a5a50', '#6a443f', '#ffe29a', '#ffffff', '#2d5a6e', '#fff0b0', '#6a8aa8', '#9a7a70', '#a08c90', '#ffffff', '#233a4e', '#a87462', '#ffffff', '#fff2b8', '#e8a050', '#2f7a58', '#d84a4a', '#f4a8b8', '#233a4e', '#4a7a96', '#f4f4f8', '#3a78d8', '#2fb070', '#f08428', '#8a6a58'],
-  sunset: ['#84406a', '#cf98b4', '#fff4f6', '#7e3c70', '#6c3262', '#f0b4b8', '#ffd4cc', '#3a1a30', '#f4cedb', '#fff8fa', '#ffffff', '#6a3a62', '#a86a8a', '#8a4a5e', '#6a2c4c', '#4e2040', '#ffc060', '#d89aaa', '#381a46', '#ffd070', '#5a2c5c', '#7a4060', '#8a6070', '#fff0f4', '#2a1236', '#8a3c60', '#ffe4ec', '#ffc27a', '#f09040', '#2a6a50', '#e0505a', '#f8a0a8', '#2a1236', '#6a3a74', '#f4c0c8', '#6a8ae8', '#50c080', '#ff8c3a', '#80506a'],
-  'purple-night': ['#2a2258', '#8e9ad0', '#eef2ff', '#2c2860', '#221e4e', '#7c88c8', '#c8d4f8', '#2a2036', '#c4cff2', '#f0f4ff', '#ffffff', '#3c4478', '#7884bc', '#5a5a8e', '#2e2a58', '#241f48', '#ffd060', '#6a64a8', '', '#ffcf6a', '#2a2a58', '#3a3668', '#6a6a9c', '#dfe6ff', '#0e1024', '#46407a', '#cfd8ff', '#ffd27a', '#f0a848', '#2a6a58', '#e04a5e', '#e898b8', '#0e1024', '', '#9a98d0', '#6a9aff', '#58d890', '#f89040', '#8a7aa0'],
+  dawn: [
+    '#9a78a6',
+    '#b4a0d2',
+    '#fff6fa',
+    '#9c7eb0',
+    '#8a6c9e',
+    '#d8c0d8',
+    '#fff0f6',
+    '#4a3050',
+    '#e4d2ee',
+    '#ffffff',
+    '#ffffff',
+    '#6c5a86',
+    '#9a88b4',
+    '#8a6a8c',
+    '#7a4a5e',
+    '#5e3850',
+    '#ffd890',
+    '#e8d8ec',
+    '#3b3a6e',
+    '#ffe0a0',
+    '#6a5a88',
+    '#8a6a7a',
+    '#b49aa8',
+    '#fff6fa',
+    '#2c2040',
+    '#9a6678',
+    '#f4eaff',
+    '#ffe2a8',
+    '#f0b060',
+    '#2f7a5a',
+    '#d8424e',
+    '#f4a0b8',
+    '#2c2040',
+    '#5a4a8a',
+    '#f0d0d8',
+    '#5a8ae0',
+    '#4ac080',
+    '#f08a30',
+    '#7a5a68',
+  ],
+  'frosty-morning': [
+    '#a6c4e2',
+    '#a4bfdc',
+    '#ffffff',
+    '#9fc0e0',
+    '#8cb0d2',
+    '#e4f2ff',
+    '#ffffff',
+    '#4a3a3a',
+    '#cfe2f6',
+    '#ffffff',
+    '#ffffff',
+    '#6a7f98',
+    '#9fb4cc',
+    '#7a8a6a',
+    '#8a5a50',
+    '#6a443f',
+    '#ffe29a',
+    '#ffffff',
+    '#2d5a6e',
+    '#fff0b0',
+    '#6a8aa8',
+    '#9a7a70',
+    '#a08c90',
+    '#ffffff',
+    '#233a4e',
+    '#a87462',
+    '#ffffff',
+    '#fff2b8',
+    '#e8a050',
+    '#2f7a58',
+    '#d84a4a',
+    '#f4a8b8',
+    '#233a4e',
+    '#4a7a96',
+    '#f4f4f8',
+    '#3a78d8',
+    '#2fb070',
+    '#f08428',
+    '#8a6a58',
+  ],
+  sunset: [
+    '#84406a',
+    '#cf98b4',
+    '#fff4f6',
+    '#7e3c70',
+    '#6c3262',
+    '#f0b4b8',
+    '#ffd4cc',
+    '#3a1a30',
+    '#f4cedb',
+    '#fff8fa',
+    '#ffffff',
+    '#6a3a62',
+    '#a86a8a',
+    '#8a4a5e',
+    '#6a2c4c',
+    '#4e2040',
+    '#ffc060',
+    '#d89aaa',
+    '#381a46',
+    '#ffd070',
+    '#5a2c5c',
+    '#7a4060',
+    '#8a6070',
+    '#fff0f4',
+    '#2a1236',
+    '#8a3c60',
+    '#ffe4ec',
+    '#ffc27a',
+    '#f09040',
+    '#2a6a50',
+    '#e0505a',
+    '#f8a0a8',
+    '#2a1236',
+    '#6a3a74',
+    '#f4c0c8',
+    '#6a8ae8',
+    '#50c080',
+    '#ff8c3a',
+    '#80506a',
+  ],
+  'purple-night': [
+    '#2a2258',
+    '#8e9ad0',
+    '#eef2ff',
+    '#2c2860',
+    '#221e4e',
+    '#7c88c8',
+    '#c8d4f8',
+    '#2a2036',
+    '#c4cff2',
+    '#f0f4ff',
+    '#ffffff',
+    '#3c4478',
+    '#7884bc',
+    '#5a5a8e',
+    '#2e2a58',
+    '#241f48',
+    '#ffd060',
+    '#6a64a8',
+    '',
+    '#ffcf6a',
+    '#2a2a58',
+    '#3a3668',
+    '#6a6a9c',
+    '#dfe6ff',
+    '#0e1024',
+    '#46407a',
+    '#cfd8ff',
+    '#ffd27a',
+    '#f0a848',
+    '#2a6a58',
+    '#e04a5e',
+    '#e898b8',
+    '#0e1024',
+    '',
+    '#9a98d0',
+    '#6a9aff',
+    '#58d890',
+    '#f89040',
+    '#8a7aa0',
+  ],
 };
 
 /** The plan: one code per pixel of the sky and hill rows (0 = bare sky). */
@@ -80,7 +266,13 @@ function rolling(width: number, base: number, a1: number, w1: number, a2: number
 }
 
 /** A tree's shape: tiers of triangles, a lean in whole pixels per tier, snow on the branches, or bare. */
-interface PineShape { tiers: number; lean: number; snowy: boolean; bare: boolean; bulbs?: boolean }
+interface PineShape {
+  tiers: number;
+  lean: number;
+  snowy: boolean;
+  bare: boolean;
+  bulbs?: boolean;
+}
 
 /** One pine: a trunk and stacked triangles, lit left half, shaded right half; a lean shifts the upper tiers sideways by whole pixels. */
 function pine(put: Put, x0: number, yBase: number, h: number, lit: number, shade: number, shape: PineShape): void {
@@ -119,7 +311,8 @@ function pine(put: Put, x0: number, yBase: number, h: number, lit: number, shade
       }
       // A garland swag across the tier, sagging in the middle, gold and red beads.
       const wide = Math.floor((tier + k * 2 - 4) / 2);
-      for (let dx = -wide; dx <= wide; dx++) put(cx + dx, top + tier + k * 2 - 5 + Math.round(2 * (1 - (dx / Math.max(1, wide)) ** 2)), dx % 3 === 0 ? RED : BULB);
+      for (let dx = -wide; dx <= wide; dx++)
+        put(cx + dx, top + tier + k * 2 - 5 + Math.round(2 * (1 - (dx / Math.max(1, wide)) ** 2)), dx % 3 === 0 ? RED : BULB);
     }
     if (snowy) {
       put(cx, top, SNOW_CAP);
@@ -148,7 +341,13 @@ function cloudPixels(x: number, base: number, width: number, rand: () => number)
   const puffs = Array.from({ length: bumps }, (_, i) => {
     const middle = 1 - Math.abs((i + 0.5) / bumps - 0.5) * 1.6;
     const ry = 1.8 + 5.5 * middle * (0.55 + rand() * 0.45);
-    return { cx: x + slot * (i + 1) + (rand() - 0.5) * 2, cy: base - 1 + (rand() - 0.5) * 2, rx: slot * (0.9 + rand() * 0.5), ry, down: 1.2 + ry * 0.3 };
+    return {
+      cx: x + slot * (i + 1) + (rand() - 0.5) * 2,
+      cy: base - 1 + (rand() - 0.5) * 2,
+      rx: slot * (0.9 + rand() * 0.5),
+      ry,
+      down: 1.2 + ry * 0.3,
+    };
   });
   // Each column's top and bottom row, then the ends rounded off (XMAS-94): the end columns are one pixel tall and each column
   // inward may rise by two rows or sink by one at most, so no end stands as a flat wall.
@@ -185,14 +384,15 @@ function cloudPixels(x: number, base: number, width: number, rand: () => number)
     if (!filled[i]) continue;
     const top = tops[i] ?? 0;
     const bottom = bottoms[i] ?? 0;
-    for (let py = top; py <= bottom; py++) out.push({ x: x + i, y: py, code: py === top ? CLOUD_LIT : py === bottom && bottom > top ? CLOUD_SHADE : CLOUD_BODY });
+    for (let py = top; py <= bottom; py++)
+      out.push({ x: x + i, y: py, code: py === top ? CLOUD_LIT : py === bottom && bottom > top ? CLOUD_SHADE : CLOUD_BODY });
   }
   return out;
 }
 
 /** A cheap deterministic hash of a pixel, 0 to 1, for snow specks. */
 function speckle(x: number, y: number): number {
-  return (Math.imul(x * 73856093 ^ y * 19349663, 0x2545f491) >>> 8) / 16777216;
+  return (Math.imul((x * 73856093) ^ (y * 19349663), 0x2545f491) >>> 8) / 16777216;
 }
 
 /** True when the whole box lies clear of the glass (and one pixel round it). */
@@ -208,7 +408,15 @@ function bunnyBelowBase(layout: SceneLayout): { x: number; bottom: number } | nu
 }
 
 /** One paw print, three art pixels wide: three toes over a pad, in the hill-shade blue so it reads on the snow in every phase. */
-const PAW: readonly (readonly [number, number])[] = [[0, 1], [1, 0], [2, 1], [0, 2], [1, 2], [2, 2], [1, 3]];
+const PAW: readonly (readonly [number, number])[] = [
+  [0, 1],
+  [1, 0],
+  [2, 1],
+  [0, 2],
+  [1, 2],
+  [2, 2],
+  [1, 3],
+];
 
 /** The bunny on the open snow with a trail of paw prints leading to it from the left, one every six pixels, alternating a few rows up and down like hops. */
 function bunnyOnSnow(put: Put, x: number, bottom: number): void {
@@ -289,7 +497,8 @@ function floorDetails(layout: SceneLayout, rand: () => number): (put: Put) => vo
       floor(x + 2, y - 1, TUFT);
     }
     // Sparkles in the open snow.
-    for (let i = Math.round((width * rows) / 260); i > 0; i--) floor(Math.floor(rand() * width), groundTop + 5 + Math.floor(rand() * Math.max(1, rows - 5)), SPARKLE);
+    for (let i = Math.round((width * rows) / 260); i > 0; i--)
+      floor(Math.floor(rand() * width), groundTop + 5 + Math.floor(rand() * Math.max(1, rows - 5)), SPARKLE);
   };
 }
 
@@ -323,7 +532,8 @@ export function makeBackdrop(layout: SceneLayout, clip = true, bunnyAt?: BunnySp
     const x = Math.floor(rand() * (width - w));
     const base = top + 12 + Math.floor(rand() * Math.max(1, lowest - top - 12));
     const box: Rect = { x: x - 2, y: base - 11, width: w + 4, height: 16 };
-    const clash = (r: Rect): boolean => box.x < r.x + r.width && r.x < box.x + box.width && box.y < r.y + r.height && r.y < box.y + box.height;
+    const clash = (r: Rect): boolean =>
+      box.x < r.x + r.width && r.x < box.x + box.width && box.y < r.y + r.height && r.y < box.y + box.height;
     const pixels = cloudPixels(x, base, w, rand);
     if (clash(disc) || placed.some(clash)) continue;
     if (pixels.filter((p) => behindGlass(layout, p.x, p.y)).length > pixels.length * 0.4) continue;
@@ -360,9 +570,25 @@ export function makeBackdrop(layout: SceneLayout, clip = true, bunnyAt?: BunnySp
     }
   };
   fill(far, FAR_HILL, FAR_SHADE, FAR_HILL, FAR_HILL);
-  row(far, 2 + Math.floor(rand() * 8), () => 6 + Math.floor(rand() * 6), () => 4 + Math.floor(rand() * 4), FAR_PINE_LIT, FAR_PINE_SHADE, true);
+  row(
+    far,
+    2 + Math.floor(rand() * 8),
+    () => 6 + Math.floor(rand() * 6),
+    () => 4 + Math.floor(rand() * 4),
+    FAR_PINE_LIT,
+    FAR_PINE_SHADE,
+    true,
+  );
   fill(mid, MID_HILL, MID_SHADE, MID_RIM, MID_HILL);
-  row(mid, 3 + Math.floor(rand() * 8), () => 8 + Math.floor(rand() * 8), () => 6 + Math.floor(rand() * 6), PINE_LIT, PINE_SHADE, false);
+  row(
+    mid,
+    3 + Math.floor(rand() * 8),
+    () => 8 + Math.floor(rand() * 8),
+    () => 6 + Math.floor(rand() * 6),
+    PINE_LIT,
+    PINE_SHADE,
+    false,
+  );
   const taken: Rect[] = [];
   // A cabin on the middle ridge, lit windows and a smoking chimney, picked outside the glass; the near hill hides its foot.
   for (let tries = 0; tries < 60; tries++) {
@@ -376,7 +602,15 @@ export function makeBackdrop(layout: SceneLayout, clip = true, bunnyAt?: BunnySp
     break;
   }
   fill(near, NEAR_HILL, NEAR_SHADE, NEAR_RIM, NEAR_SPECK);
-  row(near, 5 + Math.floor(rand() * 8), () => 8 + Math.floor(rand() * 9), () => 8 + Math.floor(rand() * 11), PINE_LIT, PINE_SHADE, false);
+  row(
+    near,
+    5 + Math.floor(rand() * 8),
+    () => 8 + Math.floor(rand() * 9),
+    () => 8 + Math.floor(rand() * 11),
+    PINE_LIT,
+    PINE_SHADE,
+    false,
+  );
   // The near hill's characters, each picked outside the glass: a fence with a lantern, a bow and an owl, a bunny, one lit tree with gifts, and some birds.
   const ground = (x: number): number => groundTop - (near[Math.min(width - 1, Math.max(0, x))] ?? 0) + 1;
   // Each character takes a free stretch on alternate sides of the globe, never over another one.
@@ -406,11 +640,16 @@ export function makeBackdrop(layout: SceneLayout, clip = true, bunnyAt?: BunnySp
   // XMAS-96: where the picture is taller than wide and the snow under the base is deep enough (the phone), the bunny sits there instead, with its tracks.
   const low = bunnyBelowBase(layout);
   if (low === null) place(24, 15, (x) => bunny(put, x, ground(x + 6)));
-  const bare = (x: number, y: number): boolean => x >= 0 && x < width && y >= top + 3 && y < groundTop - 20 && codes[y * width + x] === 0 && !behindGlass(layout, x, y);
+  const bare = (x: number, y: number): boolean =>
+    x >= 0 && x < width && y >= top + 3 && y < groundTop - 20 && codes[y * width + x] === 0 && !behindGlass(layout, x, y);
   for (let n = 0; n < 5; n++) {
     const bx = Math.floor(rand() * (width - 12));
     const by = top + 8 + Math.floor(rand() * Math.max(1, groundTop - top - 50));
-    const nearDisc = bx < layout.disc.x + layout.disc.width + 4 && bx + 9 > layout.disc.x - 4 && by < layout.disc.y + layout.disc.height + 4 && by + 4 > layout.disc.y - 4;
+    const nearDisc =
+      bx < layout.disc.x + layout.disc.width + 4 &&
+      bx + 9 > layout.disc.x - 4 &&
+      by < layout.disc.y + layout.disc.height + 4 &&
+      by + 4 > layout.disc.y - 4;
     if (nearDisc || !clearOfGlass(layout, bx, by, 9, 4)) continue;
     const spots: [number, number][] = [];
     for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 9; dx++) spots.push([bx + dx, by + dy]);

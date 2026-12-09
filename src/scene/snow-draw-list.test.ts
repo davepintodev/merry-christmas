@@ -5,10 +5,10 @@
 //   snowDrawList(snow, previous, fraction, side, time = 0, into = [], turnStep = 0): SnowStep[]
 //   SnowStep { x, y (unfloored, globe-centred), colour, shape (offsets), depth }
 import { describe, expect, it } from 'vitest';
-import { NO_FRONT, drawGlobe } from './globe.ts';
 import { sceneLayout } from './frame.ts';
-import { renderSnowSteps, snowDrawList, type SnowStep } from './snow-draw-list.ts';
+import { drawGlobe, NO_FRONT } from './globe.ts';
 import type { Flake, GlobeSnow } from './snow.ts';
+import { renderSnowSteps, type SnowStep, snowDrawList } from './snow-draw-list.ts';
 
 const W = 240;
 const H = 180;
@@ -135,7 +135,6 @@ describe('snowDrawList: between the last two steps', () => {
     const longer = snowOf([...previous.flakes, flake(0, 0, 20)]);
     expect(list(current, 'front', longer, 0.5)).toHaveLength(1);
   });
-
 });
 
 describe('snowDrawList: the globe turns between steps (XMAS-101)', () => {
@@ -148,7 +147,10 @@ describe('snowDrawList: the globe turns between steps (XMAS-101)', () => {
   }
   /** Both sides' steps for one snow, behind then front, with the turn passed in. */
   function bothSides(snow: GlobeSnow, previous: GlobeSnow | undefined, fraction: number, turnStep: number): SnowStep[] {
-    return [...snowDrawList(snow, previous, fraction, 'behind', 0, [], turnStep), ...snowDrawList(snow, previous, fraction, 'front', 0, [], turnStep)];
+    return [
+      ...snowDrawList(snow, previous, fraction, 'behind', 0, [], turnStep),
+      ...snowDrawList(snow, previous, fraction, 'front', 0, [], turnStep),
+    ];
   }
 
   it('a flake the turn carries round is drawn on the arc at every fraction, not the chord', () => {
@@ -348,7 +350,10 @@ describe('renderSnowSteps: the screen pixel grid', () => {
     const a = render(list(snowOf([flake(10.25, -20.75, 20)]), 'front'), 2);
     const b = render(list(snowOf([flake(10.75, -20.75, 20)]), 'front'), 2);
     expect(a).not.toEqual(b);
-    for (const [pic, ax] of [[a, 10], [b, 10]] as const) {
+    for (const [pic, ax] of [
+      [a, 10],
+      [b, 10],
+    ] as const) {
       const px = lit(pic, 2);
       expect(px.length).toBeGreaterThanOrEqual(1);
       for (const [x, y, c] of px) {

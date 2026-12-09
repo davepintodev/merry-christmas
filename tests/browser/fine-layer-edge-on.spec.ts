@@ -5,13 +5,14 @@
 //   extra:   a drawn screen pixel with no CPU-covered pixel within one screen pixel (the stretched column, the dark sliver);
 //   missing: a screen pixel inside the CPU's solid art that the layer leaves clear or part clear;
 //   wrong:   one inside it with another colour.
+
+import { expect, type Page, test } from '@playwright/test';
 import { build } from 'vite';
-import { expect, test, type Page } from '@playwright/test';
-import { leanBox } from '../../src/scene/lean.ts';
-import { sceneLayout } from '../../src/scene/frame.ts';
 import { pagePixels } from '../../src/page/pixel.ts';
+import { sceneLayout } from '../../src/scene/frame.ts';
+import { leanBox } from '../../src/scene/lean.ts';
 import { renderDrawList, renderShadowSteps, shadowDrawList, shapeDrawList } from '../../src/scene/shape-draw-list.ts';
-import { globeShapes, type GlobeShape } from '../../src/scene/shapes.ts';
+import { type GlobeShape, globeShapes } from '../../src/scene/shapes.ts';
 
 const SEED = 1; // src/page/scene.ts
 let K = 5; // screen pixels to the art pixel: 5 for the reference pictures with the fine layer; the scale tests below set 2 and 3
@@ -47,8 +48,11 @@ async function fineRgba(page: Page, turn: number): Promise<Uint8Array> {
   const base64 = await page.evaluate(
     ({ frame, k }) => {
       const main = document.querySelector<HTMLCanvasElement>('#main')!;
-      const w = window as unknown as { FineLayer: { makeFineLayer: (c: HTMLCanvasElement) => { draw: (f: unknown, s: unknown) => boolean } } };
-      const layer = ((window as unknown as { layer?: ReturnType<typeof w.FineLayer.makeFineLayer> }).layer ??= w.FineLayer.makeFineLayer(main));
+      const w = window as unknown as {
+        FineLayer: { makeFineLayer: (c: HTMLCanvasElement) => { draw: (f: unknown, s: unknown) => boolean } };
+      };
+      const layer = ((window as unknown as { layer?: ReturnType<typeof w.FineLayer.makeFineLayer> }).layer ??=
+        w.FineLayer.makeFineLayer(main));
       if (!layer.draw(frame, { scale: k, ratio: 1, left: 0 })) throw new Error('no 2d context');
       const shapes = main.nextElementSibling!.nextElementSibling as HTMLCanvasElement;
       const data = shapes.getContext('2d')!.getImageData(0, 0, shapes.width, shapes.height).data;
@@ -73,15 +77,26 @@ function cpuOver(turn: number, shapes: readonly GlobeShape[]): { black: Uint32Ar
   return { black: make(0x000000), white: make(0xffffff) };
 }
 
-interface Faults { covered: number; extra: number; missing: number; wrong: number; where: string }
+interface Faults {
+  covered: number;
+  extra: number;
+  missing: number;
+  wrong: number;
+  where: string;
+}
 
 /** Compares the layer's pixels with the CPU's inside the screen window [x0, x1) x [y0, y1) (box coordinates). */
-function compare(rgba: Uint8Array, cpu: { black: Uint32Array; white: Uint32Array }, [x0, y0, x1, y1]: [number, number, number, number]): Faults {
+function compare(
+  rgba: Uint8Array,
+  cpu: { black: Uint32Array; white: Uint32Array },
+  [x0, y0, x1, y1]: [number, number, number, number],
+): Faults {
   const side = width * K;
   const sw = bw * K;
   const sh = bh * K;
   const at = (x: number, y: number): number => (box.top * K + y) * side + box.left * K + x;
-  const covered = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < sw && y < sh && (cpu.black[at(x, y)] !== 0 || cpu.white[at(x, y)] !== 0xffffff);
+  const covered = (x: number, y: number): boolean =>
+    x >= 0 && y >= 0 && x < sw && y < sh && (cpu.black[at(x, y)] !== 0 || cpu.white[at(x, y)] !== 0xffffff);
   const solid = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < sw && y < sh && cpu.black[at(x, y)] === cpu.white[at(x, y)];
   // Inside one flat colour of the CPU picture: the whole 3x3 around it is that colour, so a face's edge softening cannot show.
   const flat = (x: number, y: number): boolean => near((u, v) => solid(u, v) && cpu.black[at(u, v)] === cpu.black[at(x, y)], true, x, y);
@@ -133,9 +148,14 @@ function windowOf(turn: number, shape: GlobeShape): [number, number, number, num
 }
 
 function expectSimilar(f: Faults, label: string): void {
-  expect(f.missing, `${label}: seams, pixels inside flat CPU art the layer leaves clear or part clear (HEAD had 0); ${f.where}`).toBeLessThanOrEqual(MISSING_LIMIT);
+  expect(
+    f.missing,
+    `${label}: seams, pixels inside flat CPU art the layer leaves clear or part clear (HEAD had 0); ${f.where}`,
+  ).toBeLessThanOrEqual(MISSING_LIMIT);
   const bad = f.extra + f.wrong;
-  expect(bad, `${label}: ${f.extra} extra, ${f.missing} missing, ${f.wrong} wrong of ${f.covered} covered; ${f.where}`).toBeLessThanOrEqual(f.covered * TOLERANCE);
+  expect(bad, `${label}: ${f.extra} extra, ${f.missing} missing, ${f.wrong} wrong of ${f.covered} covered; ${f.where}`).toBeLessThanOrEqual(
+    f.covered * TOLERANCE,
+  );
 }
 
 const EDGE_ON = [1.57, 4.71];
@@ -186,7 +206,8 @@ test.describe('near edge-on faces on the fine layer match the CPU renderer', () 
     const failed: string[] = [];
     for (const turn of turns) {
       const f = compare(await fineRgba(page, turn), cpuOver(turn, globeShapes), [0, 0, bw * K, bh * K]);
-      if (f.missing > MISSING_LIMIT || f.extra + f.wrong > f.covered * TOLERANCE) failed.push(`${turn.toFixed(3)}: ${f.extra}/${f.missing}/${f.wrong}`);
+      if (f.missing > MISSING_LIMIT || f.extra + f.wrong > f.covered * TOLERANCE)
+        failed.push(`${turn.toFixed(3)}: ${f.extra}/${f.missing}/${f.wrong}`);
     }
     expect(failed, 'turns that differ from the CPU picture (extra/missing/wrong)').toEqual([]);
   });

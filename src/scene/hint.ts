@@ -3,7 +3,7 @@
 // base, in the one table ink that reads on the snow in every phase and blend.
 // It does not turn, lean or change with the Christmas Day state.
 import { phaseColours } from '../../art/colours.ts';
-import { glyph, glyphWidth, GLYPH_HEIGHT } from '../shared/font.ts';
+import { GLYPH_HEIGHT, glyph, glyphWidth } from '../shared/font.ts';
 import type { SceneLayout } from './frame.ts';
 
 /** The one switch for the hint: false leaves it out on every screen (the owner wants to see the page without it for now); true brings it back where it fits. */

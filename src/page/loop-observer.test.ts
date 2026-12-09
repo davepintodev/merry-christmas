@@ -4,7 +4,7 @@
 // Without one, the loop makes no timing call at all, so the readout costs
 // nothing when `?perf` is absent.
 import { describe, expect, it } from 'vitest';
-import { runSceneLoop, type LoopHost, type LoopScene } from './loop.ts';
+import { type LoopHost, type LoopScene, runSceneLoop } from './loop.ts';
 
 type Observer = { frame(time: number, workMs: number): void; pause(): void; resume(): void };
 

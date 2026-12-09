@@ -17,11 +17,17 @@ function textPaths(): string[] {
 }
 
 function trackedFiles(): string[] {
-  return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => f !== '');
+  return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
+    .split('\n')
+    .filter((f) => f !== '');
 }
 
 function globToRegExp(glob: string): RegExp {
-  const body = glob.replace(/[.+^${}()|\\]/g, '\\$&').replace(/\*\*\//g, '(?:.*/)?').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]');
+  const body = glob
+    .replace(/[.+^${}()|\\]/g, '\\$&')
+    .replace(/\*\*\//g, '(?:.*/)?')
+    .replace(/\*/g, '[^/]*')
+    .replace(/\?/g, '[^/]');
   return new RegExp(`^${body}$`);
 }
 
@@ -36,7 +42,11 @@ describe('AGENTS.md text paths', () => {
     expect(paths).toContain('src/countdown/announce.ts');
     expect(paths).toContain('src/shared/copy.ts');
     const files = trackedFiles();
-    for (const p of paths) expect(files.some((f) => matches(p, f)), p).toBe(true);
+    for (const p of paths)
+      expect(
+        files.some((f) => matches(p, f)),
+        p,
+      ).toBe(true);
   });
 
   it('keeps test, scene and tool files out', () => {
@@ -47,9 +57,7 @@ describe('AGENTS.md text paths', () => {
 
   it('holds every drawn or spoken string in a listed file, so a code file never carries copy', () => {
     const paths = textPaths();
-    const code = trackedFiles().filter(
-      (f) => /^src\/.*\.ts$/.test(f) && !/\.test\.ts$/.test(f) && !paths.some((p) => matches(p, f)),
-    );
+    const code = trackedFiles().filter((f) => /^src\/.*\.ts$/.test(f) && !/\.test\.ts$/.test(f) && !paths.some((p) => matches(p, f)));
     const carrying = code.filter((f) => {
       const text = readFileSync(path.join(ROOT, f), 'utf8');
       return COPY.some((s) => text.includes(`'${s}'`));

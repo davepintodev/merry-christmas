@@ -9,7 +9,7 @@
 // sky, silently. The scene's space is reserved up front, so its arrival
 // never moves the countdown. One frame per screen refresh, none while the tab
 // is hidden; `globe-ready` is marked when the first frame is drawn.
-import { expect, test, type Browser, type BrowserContext, type Page, type Route } from '@playwright/test';
+import { type Browser, type BrowserContext, expect, type Page, type Route, test } from '@playwright/test';
 import { skyAndInk } from '../../src/countdown/colours.ts';
 import { countdownFrame } from '../../src/countdown/render.ts';
 import { pagePixels } from '../../src/page/pixel.ts';
@@ -100,10 +100,9 @@ async function rect(page: Page, selector: string): Promise<Rect> {
 
 /** One canvas pixel's [r, g, b, a]; the scene canvas holds one canvas pixel per art pixel. */
 async function canvasPixel(page: Page, selector: string, x: number, y: number): Promise<number[]> {
-  return page.locator(selector).evaluate(
-    (el, { x, y }) => Array.from((el as HTMLCanvasElement).getContext('2d')!.getImageData(x, y, 1, 1).data),
-    { x, y },
-  );
+  return page
+    .locator(selector)
+    .evaluate((el, { x, y }) => Array.from((el as HTMLCanvasElement).getContext('2d')!.getImageData(x, y, 1, 1).data), { x, y });
 }
 
 function rgb(hex: string): number[] {
@@ -132,7 +131,11 @@ async function hide(page: Page, hidden: boolean): Promise<void> {
   }, hidden);
 }
 
-async function sized(browser: Browser, viewport: { width: number; height: number }, dpr: number): Promise<{ context: BrowserContext; page: Page }> {
+async function sized(
+  browser: Browser,
+  viewport: { width: number; height: number },
+  dpr: number,
+): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({ viewport, deviceScaleFactor: dpr });
   const page = await context.newPage();
   await instrument(page);
@@ -277,7 +280,7 @@ test.describe('the scene arrives without moving the countdown', () => {
     await failed.context.close();
   });
 
-  test('the countdown is drawn over the scene, inside the scene\'s countdown strip', async ({ page }) => {
+  test("the countdown is drawn over the scene, inside the scene's countdown strip", async ({ page }) => {
     await open(page);
     await globeReady(page);
     const scene = await rect(page, 'canvas#scene');
@@ -291,15 +294,15 @@ test.describe('the scene arrives without moving the countdown', () => {
     expect(countdown.y + countdown.height).toBeLessThanOrEqual(scene.y + (strip.y + strip.height) * artCss + 0.05);
     expect(countdown.x).toBeGreaterThanOrEqual(scene.x - 0.05);
     expect(countdown.x + countdown.width).toBeLessThanOrEqual(scene.x + scene.width + 0.05);
-    const onTop = await page.evaluate(
-      ({ x, y }) => document.elementFromPoint(x, y)?.id,
-      { x: countdown.x + countdown.width / 2, y: countdown.y + countdown.height / 2 },
-    );
+    const onTop = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, {
+      x: countdown.x + countdown.width / 2,
+      y: countdown.y + countdown.height / 2,
+    });
     expect(onTop).toBe('countdown');
   });
 });
 
-test.describe('the countdown ink stays inside the scene\'s reserved countdown strip', () => {
+test.describe("the countdown ink stays inside the scene's reserved countdown strip", () => {
   const GREETING = ['the greeting', '2026-12-25T10:00:00'] as const;
   const NORMAL = ['the normal countdown', '2026-12-01T22:00:00'] as const;
   // Each view once, the greeting and the normal countdown taking turns so both run at 1x and at a high or fractional ratio.
@@ -567,9 +570,12 @@ test.describe('every refresh, even with a still picture', () => {
     const noonSky = rgb(skyAndInk(phaseAt(new Date(2026, 11, 1, 12, 0, 0))).sky);
     expect((await canvasPixel(page, 'canvas#scene', 0, 0)).slice(0, 3)).toEqual(noonSky);
     await hide(page, true);
-    await page.evaluate((ms) => {
-      (window as unknown as { __skew: number }).__skew = ms;
-    }, 10 * 60 * 60 * 1000); // ten hours on: 22:00, Purple night
+    await page.evaluate(
+      (ms) => {
+        (window as unknown as { __skew: number }).__skew = ms;
+      },
+      10 * 60 * 60 * 1000,
+    ); // ten hours on: 22:00, Purple night
     const nightSky = rgb(skyAndInk(phaseAt(new Date(2026, 11, 1, 22, 0, 0))).sky);
     expect(nightSky).not.toEqual(noonSky);
     // Show the tab, then wait two screen refreshes: the first frame after showing has been drawn.

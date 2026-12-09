@@ -6,7 +6,11 @@ import type { TimeLeft } from '../shared/clock.ts';
 import { COUNTDOWN_TITLE, GREETING_LINES, GROUP_LABELS } from '../shared/copy.ts';
 import { GLYPH_HEIGHT, GLYPH_WIDTH, glyph, glyphWidth } from '../shared/font.ts';
 
-export interface Frame { width: number; height: number; pixels: Uint8Array }
+export interface Frame {
+  width: number;
+  height: number;
+  pixels: Uint8Array;
+}
 
 export const SKY_PIXEL = 0;
 export const DIGIT_PIXEL = 1; // digits, greeting and blinking colons
@@ -19,7 +23,10 @@ const LINE_GAP = 2; // blank art pixels between the title, digits and labels
 const GREETING_GAP = 1; // blank art pixels between MERRY and CHRISTMAS
 const SHADOW_OFFSET = 1; // drop-shadow offset right and down, in art pixels
 
-interface Group { digits: string; label: string }
+interface Group {
+  digits: string;
+  label: string;
+}
 
 /** A value in the two digits a countdown unit always shows, e.g. 7 -> "07". */
 function two(value: number): string {

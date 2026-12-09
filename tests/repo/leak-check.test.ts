@@ -1,7 +1,7 @@
 // XMAS-73a "Run the gate, gitleaks and leak-check in CI": the leak-check CLI
 // (tools/leak-check.ts) run against throwaway git repos. Every private-looking
 // fixture is built at runtime so this file itself passes the leak check.
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { type SpawnSyncReturns, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -123,10 +123,10 @@ describe('leak-check CLI', () => {
   });
 
   it('reports the line number of a hit inside a later hunk', () => {
-    const before = Array.from({ length: 30 }, (_, i) => `row ${i + 1}`).join('\n') + '\n';
+    const before = `${Array.from({ length: 30 }, (_, i) => `row ${i + 1}`).join('\n')}\n`;
     const rows = before.trimEnd().split('\n');
     rows[24] = `row ${FAKE_WORD}`;
-    const dir = repoWith({ 'i.txt': before }, { 'i.txt': rows.join('\n') + '\n' });
+    const dir = repoWith({ 'i.txt': before }, { 'i.txt': `${rows.join('\n')}\n` });
     const r = leakCheck(dir, FAKE_WORD);
     expect(r.status).toBe(1);
     expect(output(r)).toContain('i.txt:25');

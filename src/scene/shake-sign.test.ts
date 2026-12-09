@@ -80,7 +80,10 @@ describe('signInks', () => {
     const master = new Set(masterColours);
     for (const phase of PHASES) {
       const inks = Object.values(signInks({ from: phase, to: phase, share: 0 }));
-      expect(inks.filter((c) => !master.has(c)), phase).toEqual([]);
+      expect(
+        inks.filter((c) => !master.has(c)),
+        phase,
+      ).toEqual([]);
       expect(new Set(inks).size).toBeLessThanOrEqual(10);
     }
     const a = signInks({ from: 'sunset', to: 'sunset', share: 0 });

@@ -5,7 +5,7 @@ import type { SceneLayout } from '../scene/frame.ts';
 import { NO_FRONT } from '../scene/globe.ts';
 import { paintSantaStep, santaBox } from '../scene/santa-step.ts';
 import type { SantaDraw } from '../scene/shape-draw-list.ts';
-import { opaqueWord, restoreCanvas, saveCanvas, setShear, type Pixels, type Shear } from './fine-layer-pixels.ts';
+import { opaqueWord, type Pixels, restoreCanvas, type Shear, saveCanvas, setShear } from './fine-layer-pixels.ts';
 import type { FineTrace } from './frame-trace.ts';
 
 /** Santa's step painted at device pixels: his picture is the layer's box, and his colours are copied onto a context whole. */
@@ -34,7 +34,13 @@ const lastPaint = new WeakMap<Uint32Array, { left: number; top: number; right: n
  * Returns the drawImage calls made on ctx (XMAS-102): 1, or 0 when his box holds nothing. With `trace` it adds
  * the time spent, the paint and whether it repeats the last one exactly (XMAS-107); without it nothing extra is done.
  */
-export function paintSantaOver(ctx: CanvasRenderingContext2D, step: SantaDraw, sprite: SantaSprite, shear: Shear, trace?: FineTrace): number {
+export function paintSantaOver(
+  ctx: CanvasRenderingContext2D,
+  step: SantaDraw,
+  sprite: SantaSprite,
+  shear: Shear,
+  trace?: FineTrace,
+): number {
   const at = trace === undefined ? 0 : performance.now();
   const calls = paintSanta(ctx, step, sprite, shear, trace);
   if (trace !== undefined) trace.santaMs += performance.now() - at;
