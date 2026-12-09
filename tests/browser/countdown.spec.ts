@@ -439,39 +439,23 @@ for (const [name, skewMs] of [
   ['back 1 hour', -60 * 60 * 1000],
 ] as const) {
   test(`a device clock jump ${name} shows within a second or so`, async ({ page }) => {
-    await page.addInitScript(() => {
-      const w = window as unknown as { __skew: number };
-      w.__skew = 0;
-      const RealDate = Date;
-      const realNow = RealDate.now.bind(RealDate);
-      class SkewedDate extends RealDate {
-        constructor(...args: unknown[]) {
-          if (args.length === 0) super(realNow() + w.__skew);
-          else super(...(args as [number]));
-        }
-        static override now(): number {
-          return realNow() + w.__skew;
-        }
-      }
-      (window as unknown as { Date: DateConstructor }).Date = SkewedDate as unknown as DateConstructor;
-    });
+    // XMAS-77: the fake clock bounds the wait in device time, so a loaded
+    // machine cannot stretch the second the jump is promised to show in.
+    await noScene(page);
     const start = local(2026, 12, 1, 22, 0, 0);
+    const loadAt = Date.UTC(2026, 11, 1, 12, 0, 0);
+    await page.clock.install({ time: loadAt });
+    await page.clock.pauseAt(loadAt + 300);
     await open(page, '2026-12-01T22:00:00');
-    expect(await shown(page, candidates(start, 2), GOLD)).not.toBeNull();
-    const loadedAt = Date.now();
-    await page.evaluate((ms) => {
-      (window as unknown as { __skew: number }).__skew = ms;
-    }, skewMs);
-    // Only frames for the jumped time, each with the colon state its second asks for.
+    expect(await shown(page, candidates(start, 0), GOLD)).not.toBeNull();
+    await page.clock.setSystemTime(loadAt + 300 + skewMs);
     const jumped: Candidate[] = [];
-    for (let i = 0; i <= 5; i++) {
+    for (let i = 0; i <= 1; i++) {
       const at = plus(start, skewMs / 1000 + i);
       jumped.push({ label: `+${i}`, frame: countdownFrame(timeLeft(at), at.getSeconds() % 2 === 0) });
     }
-    await expect
-      .poll(() => shown(page, jumped, GOLD), { timeout: 1500, intervals: [100] })
-      .not.toBeNull();
-    expect(Date.now() - loadedAt).toBeLessThan(5000);
+    await page.clock.runFor(1000);
+    expect(await shown(page, jumped, GOLD)).not.toBeNull();
   });
 }
 
