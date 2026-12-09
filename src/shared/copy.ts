@@ -7,6 +7,9 @@ export const COUNTDOWN_TITLE = 'UNTIL CHRISTMAS';
 /** The labels under the four digit groups, left to right. */
 export const GROUP_LABELS = ['DAYS', 'HRS', 'MIN', 'SEC'] as const;
 
+/** The two lines drawn on Christmas Day, top to bottom. */
+export const GREETING_LINES = ['MERRY', 'CHRISTMAS'] as const;
+
 /** The sign's words: the shake button's screen reader name, and the text on its board. */
 export const SHAKE_TEXT = 'TAP TO SHAKE';
 

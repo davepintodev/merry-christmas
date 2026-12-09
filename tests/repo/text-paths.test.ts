@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import * as copy from '../../src/shared/copy.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -26,18 +27,7 @@ function globToRegExp(glob: string): RegExp {
 
 const matches = (glob: string, file: string): boolean => globToRegExp(glob).test(file);
 
-const COPY = [
-  'UNTIL CHRISTMAS',
-  'DAYS',
-  'HRS',
-  'MIN',
-  'SEC',
-  'TAP TO SHAKE',
-  'Pause the movement',
-  'Resume the movement',
-  'Sound is on. Turn sound off',
-  'Sound is off. Turn sound on',
-];
+const COPY = Object.values(copy).flat();
 
 describe('AGENTS.md text paths', () => {
   it('lists the page markup and the copy files, each matching a tracked file', () => {

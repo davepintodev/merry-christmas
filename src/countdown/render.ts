@@ -3,7 +3,7 @@
 // from the shared bitmap font at a whole art-pixel scale; the layout is fixed,
 // so only a third day digit widens the frame.
 import type { TimeLeft } from '../shared/clock.ts';
-import { COUNTDOWN_TITLE, GROUP_LABELS } from '../shared/copy.ts';
+import { COUNTDOWN_TITLE, GREETING_LINES, GROUP_LABELS } from '../shared/copy.ts';
 import { GLYPH_HEIGHT, GLYPH_WIDTH, glyph, glyphWidth } from '../shared/font.ts';
 
 export interface Frame { width: number; height: number; pixels: Uint8Array }
@@ -124,7 +124,7 @@ function countdown(t: TimeLeft, colonOn: boolean, digitScale: number, tight: boo
  * then puts that shadow row on the last row of the scene's reserved strip.
  */
 function greeting(digitScale: number, tight: boolean): Frame {
-  const lines = ['MERRY', 'CHRISTMAS'];
+  const lines = GREETING_LINES;
   const line = GLYPH_HEIGHT * digitScale;
   const width = Math.max(...lines.map((text) => textWidth(text, digitScale, tight))) + SHADOW_OFFSET;
   const height = line * lines.length + LINE_GAP * (lines.length - 1);
