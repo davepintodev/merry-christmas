@@ -227,12 +227,12 @@ test('keyboard focus skips the canvas and both hidden texts', async ({ page }) =
     await expect(page.locator(selector), selector).toHaveCount(1);
     expect(await page.locator(selector).getAttribute('tabindex'), selector).toBeNull();
   }
-  // Only the globe, the sound button, the pause button and the shake button take focus; then focus leaves the page.
+  // On a mouse-only desktop, only the globe, sound and pause buttons take focus (shake is hidden, XMAS-126); then focus leaves the page.
   const order: string[] = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 4; i++) {
     await page.keyboard.press('Tab');
     order.push(await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || ''));
   }
-  expect(order.slice(0, 4)).toEqual(['globe', 'sound', 'pause', 'shake']);
-  expect(order[4]).toBe('BODY');
+  expect(order.slice(0, 3)).toEqual(['globe', 'sound', 'pause']);
+  expect(order[3]).toBe('BODY');
 });

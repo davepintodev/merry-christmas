@@ -126,7 +126,12 @@ describe('shake access', () => {
 });
 
 describe('hostFromWindow', () => {
-  const win = (motion: unknown, userAgent: string) => ({ DeviceMotionEvent: motion, navigator: { userAgent } }) as never;
+  const win = (motion: unknown, userAgent: string, pointer: { fine?: boolean; maxTouchPoints?: number } = {}) =>
+    ({
+      DeviceMotionEvent: motion,
+      navigator: { userAgent, maxTouchPoints: pointer.maxTouchPoints ?? 0 },
+      matchMedia: pointer.fine === undefined ? undefined : (q: string) => ({ matches: q === '(pointer: fine)' && pointer.fine }),
+    }) as never;
 
   it('needs a tap only where requestPermission is a function, whatever the browser calls itself', () => {
     const fn = { requestPermission: () => Promise.resolve('granted') };
@@ -136,5 +141,33 @@ describe('hostFromWindow', () => {
 
   it('is unavailable when the browser has no DeviceMotionEvent', () => {
     expect(hostFromWindow(win(undefined, 'x')).available).toBe(false);
+  });
+
+  it('XMAS-126: treats a mouse-only desktop (pointer: fine and no touch) as unavailable, hiding the button and skipping devicemotion', () => {
+    const withPerm = { requestPermission: () => Promise.resolve('granted') };
+    const noPerm = class {};
+    const desktopChrome = hostFromWindow(win(withPerm, 'Chrome', { fine: true, maxTouchPoints: 0 }));
+    const desktopFirefox = hostFromWindow(win(noPerm, 'Firefox', { fine: true, maxTouchPoints: 0 }));
+    expect(desktopChrome.available).toBe(false);
+    expect(desktopFirefox.available).toBe(false);
+
+    let listened = 0;
+    const accessChrome = createShakeAccess({ ...desktopChrome, listen: () => (listened++, () => {}) });
+    const accessFirefox = createShakeAccess({ ...desktopFirefox, listen: () => (listened++, () => {}) });
+    expect(accessChrome.buttonShown).toBe(false);
+    expect(accessFirefox.buttonShown).toBe(false);
+    expect(listened).toBe(0);
+  });
+
+  it('XMAS-126: stays available on phones (coarse pointer, touch) and touch-capable fine-pointer devices', () => {
+    const withPerm = { requestPermission: () => Promise.resolve('granted') };
+    const phone = hostFromWindow(win(withPerm, 'Android Chrome', { fine: false, maxTouchPoints: 5 }));
+    const touchLaptop = hostFromWindow(win(withPerm, 'Chrome', { fine: true, maxTouchPoints: 10 }));
+    const coarseNoTouch = hostFromWindow(win(withPerm, 'Phone', { fine: false, maxTouchPoints: 0 }));
+    expect(phone.available).toBe(true);
+    expect(phone.needsTap).toBe(true);
+    expect(createShakeAccess(phone).buttonShown).toBe(true);
+    expect(touchLaptop.available).toBe(true);
+    expect(coarseNoTouch.available).toBe(true);
   });
 });

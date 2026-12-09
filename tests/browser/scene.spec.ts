@@ -420,9 +420,9 @@ test.describe('one art pixel size, whole physical pixels, hard edges', () => {
     // The column one art pixel in from the right edge: sky bands, horizon and ground, clear of the countdown.
     const x = left + (Math.floor((shot.width - 1 - left) / scale) - 1) * scale + (scale >> 1);
     const changes: number[] = [];
-    // Stop above the shake button in the bottom-right corner: its own pixels are not art.
+    // Stop above the shake button when shown in the bottom-right corner: its own pixels are not art.
     const shake = await rect(page, 'button#shake');
-    const bottom = Math.min(shot.height, Math.floor(shake.y * dpr));
+    const bottom = shake.height > 0 ? Math.min(shot.height, Math.floor(shake.y * dpr)) : shot.height;
     for (let y = 1; y < bottom; y++) {
       if (shot.at(x, y).join() !== shot.at(x, y - 1).join()) changes.push(y);
     }
