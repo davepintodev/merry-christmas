@@ -64,5 +64,15 @@ Files that hold text people read; a PR that changes one goes to the owner (text 
   before asking. Give the owner the live address, and say in the hand-back what
   you checked and what you found and fixed.
 
+## Dev tools
+
+- Owner-only dev tools (art review page, phone reporter, lab scripts) live in the gitignored `.dev/` folder, never in tracked files, and run with `node .dev/...`, not package.json scripts. Build and test tooling the project itself needs stays tracked.
+- Art rounds: read `.dev/review/AGENTS.md` first. Read verdicts with `node .dev/review/status.ts` (exit 0 only when every picture is approved for its current version), never by asking the owner to paste a result.
+
+## Performance work
+
+- Collect real-phone data first, with the `.dev/launch/serve.mjs` reporter: it receives the phone's `?perf` readout once a second, so the owner only opens a link. Only then find the cause, then fix; no guessing.
+- The lab (desktop Chromium, no GPU) is not comparable to a phone: it showed 60 fps where the reference phone ran 23-40 fps.
+
 ## Golden test file
 New unit tests follow `src/page/loop-observer.test.ts`: a hand-written fake that implements the real interface, a clock the test drives, and no `vi.mock`. Run one file with `pnpm vitest run <file> --reporter=dot --bail=1`.
