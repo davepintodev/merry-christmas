@@ -4,7 +4,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FILE = path.join(ROOT, 'wallpaper', 'index.html');
@@ -105,3 +105,63 @@ for (const [width, height] of [
     await context.close();
   });
 }
+
+/** A hash of the scene canvas's pixels: equal pictures give equal strings. */
+async function scenePicture(page: Page): Promise<string> {
+  return page.locator('canvas#scene').evaluate((el) => {
+    const c = el as HTMLCanvasElement;
+    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    let hash = 2166136261;
+    for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data[i]!, 16777619);
+    return `${c.width}x${c.height}:${hash >>> 0}`;
+  });
+}
+
+test('the engine turning movement off holds the scene still, and on again moves it', async ({ page }) => {
+  await open(page);
+  const apply = (movement: boolean) =>
+    page.evaluate((value) => {
+      const l = (window as unknown as { wallpaperPropertyListener: { applyUserProperties(p: unknown): void } }).wallpaperPropertyListener;
+      l.applyUserProperties({ movement: { value } });
+    }, movement);
+  await apply(false);
+  await page.waitForTimeout(200);
+  const still = await scenePicture(page);
+  await page.waitForTimeout(500);
+  expect(await scenePicture(page)).toBe(still);
+  await apply(true);
+  await expect.poll(() => scenePicture(page), { timeout: 5_000 }).not.toBe(still);
+});
+
+test('the engine turning sound on fades the sound in, and off or a pause fades it out', async ({ page }) => {
+  // The first gain node the page makes is the master gain every sound passes through.
+  await page.addInitScript(() => {
+    const create = AudioContext.prototype.createGain;
+    const w = window as unknown as { gains: GainNode[] };
+    w.gains = [];
+    AudioContext.prototype.createGain = function (this: AudioContext) {
+      const node = create.call(this);
+      w.gains.push(node);
+      return node;
+    };
+  });
+  await open(page);
+  const call = (method: 'applyUserProperties' | 'setPaused', arg: unknown) =>
+    page.evaluate(
+      ([m, a]) => {
+        const l = (window as unknown as { wallpaperPropertyListener: Record<string, (x: unknown) => void> }).wallpaperPropertyListener;
+        l[m as string]!(a);
+      },
+      [method, arg] as const,
+    );
+  const level = () => page.evaluate(() => (window as unknown as { gains: GainNode[] }).gains[0]?.gain.value ?? 0);
+  expect(await level()).toBe(0);
+  await call('applyUserProperties', { sound: { value: true } });
+  await expect.poll(level, { timeout: 5_000 }).toBeGreaterThan(0);
+  await call('setPaused', true);
+  await expect.poll(level, { timeout: 5_000 }).toBe(0);
+  await call('setPaused', false);
+  await expect.poll(level, { timeout: 5_000 }).toBeGreaterThan(0);
+  await call('applyUserProperties', { sound: { value: false } });
+  await expect.poll(level, { timeout: 5_000 }).toBe(0);
+});

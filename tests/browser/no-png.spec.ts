@@ -1,6 +1,6 @@
 // XMAS-26 "Art build step and the rough Font sheet": sheets are drawn source
 // only. The built page requests no PNG and receives no PNG.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 test('the built page requests no PNG and receives no image/png response', async ({ page }) => {
   const pngRequests: string[] = [];

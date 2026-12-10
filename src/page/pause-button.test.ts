@@ -1,8 +1,7 @@
-// XMAS-45b "Pause button on the page": the button's sizes and drawings, as pure
-// functions. The DOM wiring is checked in the browser (tests/browser/pause.spec.ts).
+// XMAS-45b "Pause button on the page": the button's sizes, as a pure function.
+// Its drawings and the DOM wiring are checked in the browser (tests/browser/pause.spec.ts).
 import { describe, expect, it } from 'vitest';
-import { drawings } from '../shared/art.generated.ts';
-import { buttonBox, pauseDrawing, TAP_MIN } from './pause-button.ts';
+import { buttonBox, TAP_MIN } from './pause-button.ts';
 
 const PAUSE_ART = { width: 20, height: 10 };
 
@@ -44,12 +43,5 @@ describe('buttonBox', () => {
         expect(box.drawing.top + box.drawing.height).toBeLessThanOrEqual(box.tap.height + 1 / ratio);
       }
     }
-  });
-});
-
-describe('pauseDrawing', () => {
-  it('shows the two bars while the scene moves and the triangle while it is paused', () => {
-    expect(pauseDrawing(false)).toBe(drawings['pause-bars']);
-    expect(pauseDrawing(true)).toBe(drawings['pause-triangle']);
   });
 });

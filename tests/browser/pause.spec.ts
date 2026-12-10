@@ -7,12 +7,13 @@
 // Determinism: as in drag.spec.ts, each run is on Playwright's fake clock, so the
 // page's requestAnimationFrame and timers move only when a test runs the clock, and
 // the same steps draw the same pictures. A picture is a hash of a canvas's pixels.
-import { expect, type Page, test } from '@playwright/test';
+
 import { masterColours } from '../../art/colours.ts';
 import { GREETING } from '../../src/countdown/announce.ts';
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
 import { drawings } from '../../src/shared/art.generated.ts';
+import { expect, type Page, test } from './fixtures.ts';
 
 const NOW = '2026-12-01T22:00:00';
 const START = new Date(2026, 11, 1, 22, 0, 0);

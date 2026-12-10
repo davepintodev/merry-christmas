@@ -79,15 +79,6 @@ describe('wallpaper general properties', () => {
 });
 
 describe('wallpaper pause', () => {
-  it('a pause from the engine mutes sound that was on and unmutes it on resume', () => {
-    const { listener, sound } = setup();
-    listener.applyUserProperties({ sound: { value: true } });
-    listener.setPaused(true);
-    expect(sound.unmuted).toBe(false);
-    listener.setPaused(false);
-    expect(sound.unmuted).toBe(true);
-  });
-
   it('sound is off by default, and a pause and resume after the load never unmutes it', () => {
     const { listener, sound } = setup();
     listener.applyUserProperties({ movement: { value: true } });

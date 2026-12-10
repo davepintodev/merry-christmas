@@ -9,13 +9,14 @@
 // sky, silently. The scene's space is reserved up front, so its arrival
 // never moves the countdown. One frame per screen refresh, none while the tab
 // is hidden; `globe-ready` is marked when the first frame is drawn.
-import { type Browser, type BrowserContext, expect, type Page, type Route, test } from '@playwright/test';
+
 import { skyAndInk } from '../../src/countdown/colours.ts';
 import { countdownFrame } from '../../src/countdown/render.ts';
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneFrame, sceneLayout } from '../../src/scene/frame.ts';
 import { phaseAt, timeLeft } from '../../src/shared/clock.ts';
 import { decodePng } from '../../tools/png.ts';
+import { type Browser, type BrowserContext, expect, type Page, type Route, test } from './fixtures.ts';
 
 const NOW = '2026-12-01T22:00:00';
 const AT = new Date(2026, 11, 1, 22, 0, 0);
@@ -190,7 +191,8 @@ const FAILURES: readonly [string, (route: Route) => Promise<void>][] = [
 ];
 
 for (const [name, fail] of FAILURES) {
-  test(`if the scene file fails (${name}) the countdown stays on its plain sky, silently`, async ({ page }) => {
+  test(`if the scene file fails (${name}) the countdown stays on its plain sky, silently`, async ({ allowProblem, page }) => {
+    allowProblem(/\/assets\/scene-/);
     await instrument(page);
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
@@ -266,7 +268,8 @@ test.describe('the scene arrives without moving the countdown', () => {
     });
   }
 
-  test('the countdown sits in the same place whether the scene loads or fails', async ({ browser }) => {
+  test('the countdown sits in the same place whether the scene loads or fails', async ({ allowProblem, browser }) => {
+    allowProblem(/^console\.error: Failed to load resource: .*\/assets\/scene-/);
     const viewport = { width: 1024, height: 700 };
     const loaded = await sized(browser, viewport, 1);
     await open(loaded.page);

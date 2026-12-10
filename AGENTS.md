@@ -41,7 +41,13 @@ of every file.
 - `pnpm run check:caps` — `node tools/check-caps.ts`; prints Brotli bytes per
   download cap and fails on any cap that is passed.
 - `pnpm run test:e2e` — `playwright test`; it serves the built page with
-  `vite preview` via the Playwright web server.
+  `vite preview` via the Playwright web server. Projects: `desktop`
+  (1280x800, every spec) and `mobile` (390x844, touch, `smoke.spec.ts`).
+  Specs import `test` and `expect` from `tests/browser/fixtures.ts`, which
+  fails a test on any `console.error`, page error or HTTP >= 400; a test that
+  breaks something on purpose names it with `allowProblem(/pattern/)`.
+  `smoke.spec.ts` walks every screen and control at both widths: a new
+  screen, dialog or control gets a step there.
 - `pnpm dev` — Vite dev server. Set `HOST` to choose the bind address;
   unset stays on loopback.
 

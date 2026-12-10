@@ -1,12 +1,14 @@
 // XMAS-43b "Shake wiring and the shake button", XMAS-125 "Shake button covers the base lettering", in the built page:
 // where the browser needs a tap first, a real button reads "TAP TO SHAKE" as a sign in the snow, under the globe's base
-// on phones (never over it, nor over the sound and pause buttons), inside the viewport and off the globe's glass. What a
-// tap does (granted, refused, silent, no tap needed) is covered by the unit tests. Motion is pretended: a fake
+// on phones (never over it, nor over the sound and pause buttons), inside the viewport and off the globe's glass, and
+// what a tap does (granted, refused, no tap needed). What happens after a grant with or without real data is covered by
+// the unit tests, which drive its timer. Motion is pretended: a fake
 // DeviceMotionEvent is defined before the page runs.
 // Determinism: as in pause.spec.ts, the page runs on Playwright's fake clock.
-import { expect, type Page, test } from '@playwright/test';
+
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
+import { expect, type Page, test } from './fixtures.ts';
 
 const START = new Date(2026, 11, 1, 22, 0, 0);
 const NOW = '2026-12-01T22:00:00';
@@ -16,30 +18,33 @@ const SHAKE_NAME = 'TAP TO SHAKE';
 const STEP_MS = 16;
 
 /** Defines a pretend DeviceMotionEvent (with or without requestPermission) and counts devicemotion listeners (added minus removed). */
-async function pretend(page: Page, needsTap = true): Promise<void> {
-  await page.addInitScript((withPerm) => {
-    const w = window as unknown as Record<string, unknown>;
-    w.__listening = 0;
-    w.__asked = 0;
-    const add = window.addEventListener.bind(window);
-    const remove = window.removeEventListener.bind(window);
-    window.addEventListener = ((type: string, ...rest: unknown[]) => {
-      if (type === 'devicemotion') (w.__listening as number)++;
-      return (add as (...a: unknown[]) => void)(type, ...rest);
-    }) as typeof window.addEventListener;
-    window.removeEventListener = ((type: string, ...rest: unknown[]) => {
-      if (type === 'devicemotion') (w.__listening as number)--;
-      return (remove as (...a: unknown[]) => void)(type, ...rest);
-    }) as typeof window.removeEventListener;
-    class Fake extends Event {}
-    if (withPerm) {
-      (Fake as unknown as Record<string, unknown>).requestPermission = () => {
-        (w.__asked as number)++;
-        return Promise.resolve('granted');
-      };
-    }
-    w.DeviceMotionEvent = Fake;
-  }, needsTap);
+async function pretend(page: Page, needsTap = true, answer: 'granted' | 'denied' | 'rejected' = 'granted'): Promise<void> {
+  await page.addInitScript(
+    ([withPerm, reply]) => {
+      const w = window as unknown as Record<string, unknown>;
+      w.__listening = 0;
+      w.__asked = 0;
+      const add = window.addEventListener.bind(window);
+      const remove = window.removeEventListener.bind(window);
+      window.addEventListener = ((type: string, ...rest: unknown[]) => {
+        if (type === 'devicemotion') (w.__listening as number)++;
+        return (add as (...a: unknown[]) => void)(type, ...rest);
+      }) as typeof window.addEventListener;
+      window.removeEventListener = ((type: string, ...rest: unknown[]) => {
+        if (type === 'devicemotion') (w.__listening as number)--;
+        return (remove as (...a: unknown[]) => void)(type, ...rest);
+      }) as typeof window.removeEventListener;
+      class Fake extends Event {}
+      if (withPerm) {
+        (Fake as unknown as Record<string, unknown>).requestPermission = () => {
+          (w.__asked as number)++;
+          return reply === 'rejected' ? Promise.reject(new Error('no')) : Promise.resolve(reply);
+        };
+      }
+      w.DeviceMotionEvent = Fake;
+    },
+    [needsTap, answer] as const,
+  );
 }
 
 async function boot(page: Page, viewport = VIEWPORT, now = NOW): Promise<void> {
@@ -87,6 +92,44 @@ test('where a tap is needed the button is shown from the start, named, with a ta
   const box = (await page.locator('button#shake').boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(await state(page)).toEqual({ listening: 0, asked: 0 });
+  await context.close();
+});
+
+for (const [answer, listening] of [
+  ['granted', 1],
+  ['denied', 0],
+  ['rejected', 0],
+] as const) {
+  test(`a tap asks once; ${answer}, the button goes and the page ${listening ? 'listens' : 'never listens'}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: VIEWPORT, hasTouch: true });
+    const page = await context.newPage();
+    await pretend(page, true, answer);
+    await boot(page);
+    await shakeButton(page).tap();
+    await expect(shakeButton(page)).toBeHidden();
+    expect(await state(page)).toEqual({ listening, asked: 1 });
+    await context.close();
+  });
+}
+
+test('where no tap is needed there is no button and the page listens at once', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: VIEWPORT, hasTouch: true });
+  const page = await context.newPage();
+  await pretend(page, false);
+  await boot(page);
+  await expect(page.locator('button#shake')).toBeHidden();
+  expect(await state(page)).toEqual({ listening: 1, asked: 0 });
+  await context.close();
+});
+
+test('without motion events at all there is no button and nothing listens', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: VIEWPORT, hasTouch: true });
+  const page = await context.newPage();
+  await pretend(page, false);
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'DeviceMotionEvent'));
+  await boot(page);
+  await expect(page.locator('button#shake')).toBeHidden();
   expect(await state(page)).toEqual({ listening: 0, asked: 0 });
   await context.close();
 });

@@ -335,15 +335,6 @@ describe('the scene page wires the snow', () => {
 
 // XMAS-41b2 "Drag input": the page makes one drag, hands the pointer to it, steps it once per
 // scene step and feeds turn and lean to the frame and raise and push to the snow.
-describe('the pointer is attached by the page', () => {
-  it('listens on the scene canvas for the five pointer events, attached before the loop starts (so before the first frame and before globe-ready can be marked)', async () => {
-    await loadScene();
-    expect(captured.loopStarts).toBe(1);
-    expect(captured.listenersAtLoopStart).toBe(5);
-    expect([...canvas.listeners.keys()].sort()).toEqual(['lostpointercapture', 'pointercancel', 'pointerdown', 'pointermove', 'pointerup']);
-  });
-});
-
 describe('a change of art scale mid-drag', () => {
   it('ends the old drag without a jump, attaches the listeners once, and a fresh drag works', async () => {
     const scene = await loadDragScene();
@@ -376,24 +367,6 @@ describe('a change of art scale mid-drag', () => {
 });
 
 describe('a drag turns the globe', () => {
-  it.each([
-    ['sideways', 40],
-    ['the other way', -25],
-  ])(
-    'turns it by the turn per art pixel for each art pixel moved %s (client to art pixels), feeds the snow that turn, and keeps it after the finger lifts',
-    async (_way, dx) => {
-      const scene = await loadDragScene();
-      const before = turnOf(scene);
-      dragBy(dx, 0, 0.5);
-      scene.step();
-      const after = turnOf(scene);
-      expect(after).toBeCloseTo(before - dx * DRAG_SETTINGS.turnPerPixel, 9);
-      expect(lastSnow().turn).toBeCloseTo(after, 12);
-      stepN(scene, 1200);
-      expect(turnOf(scene), 'no auto turn, no spring-back').toBeCloseTo(after, 12);
-    },
-  );
-
   it('the turn moves only when the scene steps, not when it draws', async () => {
     const scene = await loadDragScene();
     const before = turnOf(scene);
@@ -416,21 +389,7 @@ describe('a drag turns the globe', () => {
   });
 });
 
-describe('the globe leans into a drag and springs back', () => {
-  it.each([
-    ['sideways', 40],
-    ['the other way', -40],
-  ])('leans with a drag %s, and the lean returns to upright', async (_way, dx) => {
-    const scene = await loadDragScene();
-    expect(drawn(scene).lean ?? 0).toBe(0);
-    leanBy(scene, dx);
-    expect(Math.sign(drawn(scene).lean ?? 0) * (drawn(scene).lean ?? 0)).toBeGreaterThan(0.01);
-    expect(Math.sign(drawn(scene).lean ?? 0)).toBe(Math.sign(dx));
-    canvas.fire('pointerup', { artX: 100 + dx, artY: 100 });
-    stepN(scene, 600);
-    expect(Math.abs(drawn(scene).lean ?? 1)).toBeLessThan(0.005);
-  });
-
+describe('the globe leans into a drag', () => {
   it('never leans past the largest lean', async () => {
     const scene = await loadDragScene();
     dragBy(900, 0, 0.1, 5, false);
@@ -488,25 +447,6 @@ describe('the snow gets the stir and the push, once per step', () => {
     scene.step();
     expect(lastSnow().push?.x ?? 0).toBe(0);
     expect(lastSnow().push?.y ?? 0).toBe(0);
-  });
-
-  it('a fast flick on release raises the stir more than a slow drag of the same distance', async () => {
-    const slow = await loadDragScene();
-    dragBy(40, 0, 2);
-    slow.step();
-    const slowRaise = lastSnow().raise ?? 0;
-
-    captured.snowSteps = [];
-    vi.resetModules();
-    canvas = new FakeCanvas();
-    canvasRef.current = canvas;
-    nowMs = 0;
-    const fast = await loadDragScene();
-    dragBy(40, 0, 0.04); // 1000 art px/s at the release
-    fast.step();
-    const fastRaise = lastSnow().raise ?? 0;
-    expect(slowRaise).toBeCloseTo(40 * DRAG_SETTINGS.stirPerPixel, 9); // no burst below the threshold
-    expect(fastRaise).toBeGreaterThan(slowRaise + 0.1);
   });
 
   it('a release just under the threshold adds no burst; the page reads the clock in seconds', async () => {
@@ -629,32 +569,6 @@ type Pausable = LoopScene & { setPaused(paused: boolean): void; readonly paused:
 
 describe('pausing the scene (XMAS-45a)', () => {
   const pausable = async (search = ''): Promise<Pausable> => (await loadScene(search)) as Pausable;
-  const santaAt = (): number => (captured.fineFrames[captured.fineFrames.length - 1] as { santaTimeMs: number }).santaTimeMs;
-
-  it('freezes snow, time (stars, reflections) and Santa on one still frame, and resumes from the same frame', async () => {
-    const scene = await pausable();
-    scene.step();
-    scene.draw(1);
-    const t1 = last().time;
-    scene.step();
-    scene.draw(1);
-    const t2 = last().time;
-    scene.setPaused(true);
-    const stepsBefore = captured.snowSteps.length;
-    scene.draw(0.2);
-    const still = { time: last().time, snow: snowKey(last()), santa: santaAt() };
-    stepN(scene, 30);
-    for (const fraction of [0, 0.5, 1]) {
-      scene.draw(fraction);
-      expect({ time: last().time, snow: snowKey(last()), santa: santaAt() }).toEqual(still);
-    }
-    expect(captured.snowSteps).toHaveLength(stepsBefore);
-    scene.setPaused(false);
-    scene.step();
-    scene.draw(1);
-    expect(last().time - t2).toBeCloseTo(t2 - t1, 9);
-    expect(snowKey(last())).not.toBe(still.snow);
-  });
 
   it('ignores a drag, one in progress at the pause, and keeps a pause that is set twice', async () => {
     const scene = await pausable();

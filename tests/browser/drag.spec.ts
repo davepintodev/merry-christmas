@@ -17,10 +17,11 @@
 // the globe the same amount, so the only difference left between them is the
 // snow, and the flick must have more of it in the air at the same moment
 // after the release.
-import { type Browser, type BrowserContext, type CDPSession, expect, type Page, test } from '@playwright/test';
+
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
 import { leanBox } from '../../src/scene/lean.ts';
+import { type Browser, type BrowserContext, type CDPSession, expect, type Page, test } from './fixtures.ts';
 
 const NOW = '2026-12-01T22:00:00';
 const VIEWPORT = { width: 800, height: 600 };
@@ -332,6 +333,9 @@ const SLOW: DragOptions = { artPx: 60, moves: 12, msPerMove: 64 }; // 12 moves o
 const FAST: DragOptions = { artPx: 60, moves: 6, msPerMove: 16 }; // 6 moves over 96 ms: about 625 art px/s
 
 test.describe('a drag turns the whole globe, base included', () => {
+  // Each test boots two or three pages and reads whole canvases: 15-23 s on an idle machine, near the default limit.
+  test.slow();
+
   test('a mouse drag across the globe turns it, and the base with it, and the turn stays after the button is let go', async ({
     browser,
   }) => {

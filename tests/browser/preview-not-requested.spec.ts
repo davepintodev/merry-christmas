@@ -1,7 +1,7 @@
 // XMAS-42b: the preview image is for link unfurlers. The site itself never
 // requests it and receives no image/png, though its meta tags name the file.
 // (no-png.spec.ts checks src/href/srcset only, so meta content is fine there.)
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 test('the page names a preview file in its meta tags but never requests it', async ({ page }) => {
   const requests: string[] = [];

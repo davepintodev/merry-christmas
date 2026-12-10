@@ -18,7 +18,7 @@
 // The lean while dragging runs on Playwright's fake clock (as drag.spec.ts does), so a leaning picture and the upright picture of the
 // same turn can be compared: every device row of the leaning shapes is the upright row moved by a whole number of device pixels, that
 // move is one lean's smooth shear at the row's centre, and neighbouring rows' moves differ by at most a device pixel (XMAS-90).
-import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
+
 import { masterColours } from '../../art/colours.ts';
 import { DRAG_SETTINGS } from '../../src/page/drag.ts';
 import { pagePixels } from '../../src/page/pixel.ts';
@@ -29,6 +29,7 @@ import { renderDrawList, shapeDrawList } from '../../src/scene/shape-draw-list.t
 import { type GlobeShape, globeShapes } from '../../src/scene/shapes.ts';
 import { shapesFarFirst } from '../../src/scene/shapes-draw.ts';
 import { drawings } from '../../src/shared/art.generated.ts';
+import { type Browser, type BrowserContext, expect, type Page, test } from './fixtures.ts';
 
 const NOW = '2026-12-01T22:00:00';
 const SEED = 1; // src/page/scene.ts
