@@ -1,8 +1,3 @@
-// The smoke walk, run by both projects (desktop 1280x800, mobile 390x844 with touch): every screen the page reaches
-// (the countdown by night and by day, the Christmas Day greeting, the ?perf readout) and every control on it (the
-// globe, sound, pause, the readout's restart and, where touch is present, the shake sign). After each step the page
-// has no horizontal overflow and no broken image, and Esc leaves no dialog open. fixtures.ts fails the walk on any
-// console error, page error or HTTP error.
 import { GREETING } from '../../src/countdown/announce.ts';
 import { SHAKE_TEXT } from '../../src/page/shake-button.ts';
 import { PAUSE_NAME, RESUME_NAME, SOUND_OFF_NAME, SOUND_ON_NAME } from '../../src/shared/copy.ts';
@@ -15,14 +10,12 @@ const SCREENS = [
   ['the ?perf readout', '?now=2026-12-01T22:00:00&perf'],
 ] as const;
 
-/** Opens the page and waits until the scene has drawn, when its buttons show. */
 async function open(page: Page, search: string): Promise<void> {
   const response = await page.goto(`/${search}`);
   expect(response?.status()).toBe(200);
   await expect(page.locator('button#sound')).toBeVisible();
 }
 
-/** No horizontal overflow, no broken image, and Esc leaves no dialog open. */
 async function expectClean(page: Page, step: string): Promise<void> {
   const overflow = await page.evaluate(() =>
     [document.documentElement, document.body].map((el) => ({ scroll: el.scrollWidth, client: el.clientWidth })),

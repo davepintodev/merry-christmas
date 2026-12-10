@@ -4,6 +4,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { picture } from './canvas.ts';
 import { expect, type Page, test } from './fixtures.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -106,17 +107,6 @@ for (const [width, height] of [
   });
 }
 
-/** A hash of the scene canvas's pixels: equal pictures give equal strings. */
-async function scenePicture(page: Page): Promise<string> {
-  return page.locator('canvas#scene').evaluate((el) => {
-    const c = el as HTMLCanvasElement;
-    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-    let hash = 2166136261;
-    for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data[i]!, 16777619);
-    return `${c.width}x${c.height}:${hash >>> 0}`;
-  });
-}
-
 test('the engine turning movement off holds the scene still, and on again moves it', async ({ page }) => {
   await open(page);
   const apply = (movement: boolean) =>
@@ -126,11 +116,11 @@ test('the engine turning movement off holds the scene still, and on again moves 
     }, movement);
   await apply(false);
   await page.waitForTimeout(200);
-  const still = await scenePicture(page);
+  const still = await picture(page, 'canvas#scene');
   await page.waitForTimeout(500);
-  expect(await scenePicture(page)).toBe(still);
+  expect(await picture(page, 'canvas#scene')).toBe(still);
   await apply(true);
-  await expect.poll(() => scenePicture(page), { timeout: 5_000 }).not.toBe(still);
+  await expect.poll(() => picture(page, 'canvas#scene'), { timeout: 5_000 }).not.toBe(still);
 });
 
 test('the engine turning sound on fades the sound in, and off or a pause fades it out', async ({ page }) => {

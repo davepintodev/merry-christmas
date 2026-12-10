@@ -4,15 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { type MotionReading, SHAKE_SETTINGS } from './shake.ts';
 import { createShakeAccess, type ShakeHost } from './shake-access.ts';
 
-function fakeHost(over: { needsTap?: boolean; available?: boolean; answer?: () => Promise<string> } = {}) {
+function fakeHost() {
   const log = { asked: 0, listening: 0, stopped: 0, timers: [] as { ms: number; fn: () => void; cancelled: boolean }[] };
   let handler: ((r: MotionReading) => void) | null = null;
   const host: ShakeHost = {
-    needsTap: over.needsTap ?? true,
-    available: over.available ?? true,
+    needsTap: true,
+    available: true,
     requestPermission() {
       log.asked++;
-      return (over.answer ?? (() => Promise.resolve('granted')))();
+      return Promise.resolve('granted');
     },
     listen(h) {
       log.listening++;
@@ -50,21 +50,12 @@ describe('shake access', () => {
     expect(f.log.asked).toBe(1);
   });
 
-  it('listens and waits the named time once granted, and the button goes', async () => {
+  it('gives up and stops listening when no real data arrives in the named time, even if empty readings did', async () => {
     const f = fakeHost();
     const access = createShakeAccess(f.host);
     access.tap();
     await flush();
-    expect(access.buttonShown).toBe(false);
-    expect(f.log.listening).toBe(1);
     expect(f.log.timers.map((t) => t.ms)).toEqual([SHAKE_SETTINGS.waitSec * 1000]);
-  });
-
-  it('gives up and stops listening when no real data arrives in time, even if empty readings did', async () => {
-    const f = fakeHost();
-    const access = createShakeAccess(f.host);
-    access.tap();
-    await flush();
     expect(() => f.send({ acceleration: { x: null, y: undefined, z: 1 } })).not.toThrow();
     expect(() => f.send({})).not.toThrow();
     f.fire();

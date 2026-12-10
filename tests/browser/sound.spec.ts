@@ -4,8 +4,8 @@
 // all, a press leaves the button off and throws nothing.
 // The clock is the real one here: nothing in these checks waits on a frame, and a reload needs the page to run on.
 // AudioContext is wrapped by an init script that counts its constructions; every page load starts the count at zero.
-import { masterColours } from '../../art/colours.ts';
-import { drawings } from '../../src/shared/art.generated.ts';
+
+import { canvasArt, picture, sheetArt } from './canvas.ts';
 import { expect, type Page, type Request, test } from './fixtures.ts';
 
 const NOW = '2026-12-01T22:00:00';
@@ -53,36 +53,6 @@ async function open(page: Page): Promise<void> {
 const soundButton = (page: Page) => page.locator('button#sound');
 const soundNamed = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
-/** A hash of the sound button's drawing: equal pictures give equal strings. */
-async function picture(page: Page): Promise<string> {
-  return page.locator('button#sound canvas').evaluate((el) => {
-    const c = el as HTMLCanvasElement;
-    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-    let hash = 2166136261;
-    for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data[i]!, 16777619);
-    return `${c.width}x${c.height}:${hash >>> 0}`;
-  });
-}
-
-/** The button's drawing as its canvas shows it: one entry per art pixel, the colour, or '' where transparent. */
-async function buttonArt(page: Page): Promise<string[]> {
-  return page.locator('button#sound canvas').evaluate((el) => {
-    const c = el as HTMLCanvasElement;
-    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-    const out: string[] = [];
-    for (let i = 0; i < data.length; i += 4) {
-      const hex = [data[i], data[i + 1], data[i + 2]].map((v) => v!.toString(16).padStart(2, '0')).join('');
-      out.push(data[i + 3] === 0 ? '' : `#${hex}`);
-    }
-    return out;
-  });
-}
-
-/** A sheet drawing as buttonArt reads it. */
-function expectedArt(name: 'speaker-on' | 'speaker-muted'): string[] {
-  return Array.from(drawings[name]!.pixels, (n) => (n === 0 ? '' : masterColours[n - 1]!.toLowerCase()));
-}
-
 /** A mouse press in the middle of the sound button's tap area, as a visitor's tap is. */
 async function pressSound(page: Page): Promise<void> {
   const box = await soundButton(page).boundingBox();
@@ -108,23 +78,23 @@ test('before the first press the page asks for no sound, and makes no AudioConte
 test('a press makes one AudioContext and says on; a second press mutes', async ({ page }) => {
   await countAudioContexts(page);
   await open(page);
-  const muted = await picture(page);
+  const muted = await picture(page, 'button#sound canvas');
   await pressSound(page);
   await expect(soundNamed(page, ON)).toBeVisible();
   expect(await audioContexts(page)).toBe(1);
-  expect(await picture(page)).not.toBe(muted);
+  expect(await picture(page, 'button#sound canvas')).not.toBe(muted);
   await pressSound(page);
   await expect(soundNamed(page, OFF)).toBeVisible();
-  expect(await picture(page)).toBe(muted);
+  expect(await picture(page, 'button#sound canvas')).toBe(muted);
   expect(await audioContexts(page)).toBe(1);
 });
 
 test('muted shows the speaker with a red cross, on shows the speaker with sound waves', async ({ page }) => {
   await open(page);
-  expect(await buttonArt(page)).toEqual(expectedArt('speaker-muted'));
+  expect(await canvasArt(page, 'button#sound canvas')).toEqual(sheetArt('speaker-muted'));
   await pressSound(page);
   await expect(soundNamed(page, ON)).toBeVisible();
-  expect(await buttonArt(page)).toEqual(expectedArt('speaker-on'));
+  expect(await canvasArt(page, 'button#sound canvas')).toEqual(sheetArt('speaker-on'));
 });
 
 test('a reload starts muted, and nothing is remembered', async ({ page }) => {

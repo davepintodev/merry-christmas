@@ -6,6 +6,7 @@
 
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
+import { picture } from './canvas.ts';
 import { type Browser, expect, type Page, test } from './fixtures.ts';
 
 const NOW = '2026-12-01T22:00:00';
@@ -46,17 +47,6 @@ async function boot(
 
 async function sceneDrawn(page: Page): Promise<boolean> {
   return page.evaluate(() => Boolean(document.querySelector<HTMLCanvasElement>('canvas#scene')?.style.width));
-}
-
-/** A hash of a canvas's pixels: equal pictures give equal strings. */
-async function picture(page: Page, selector: string): Promise<string> {
-  return page.locator(selector).evaluate((el) => {
-    const c = el as HTMLCanvasElement;
-    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-    let hash = 2166136261;
-    for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data[i]!, 16777619);
-    return `${c.width}x${c.height}:${hash >>> 0}`;
-  });
 }
 
 const ANNOUNCED = 'Snow globe. Arrow keys turn it, Space shakes the snow.';
