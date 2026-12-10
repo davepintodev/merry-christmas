@@ -108,6 +108,21 @@ for (const [width, height] of [
 }
 
 test('the engine turning movement off holds the scene still, and on again moves it', async ({ page }) => {
+  // The sky follows the clock while paused, so the page's clock is moved to noon, clear of any phase blend.
+  await page.addInitScript(() => {
+    const RealDate = Date;
+    const skew = new RealDate(2026, 11, 1, 12, 0, 0).getTime() - RealDate.now();
+    class NoonDate extends RealDate {
+      constructor(...args: unknown[]) {
+        if (args.length === 0) super(RealDate.now() + skew);
+        else super(...(args as [number]));
+      }
+      static override now(): number {
+        return RealDate.now() + skew;
+      }
+    }
+    (window as unknown as { Date: DateConstructor }).Date = NoonDate as unknown as DateConstructor;
+  });
   await open(page);
   const apply = (movement: boolean) =>
     page.evaluate((value) => {

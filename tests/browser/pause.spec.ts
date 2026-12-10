@@ -14,7 +14,7 @@ import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
 import { phaseAt } from '../../src/shared/clock.ts';
 import { canvasArt, picture, sheetArt } from './canvas.ts';
-import { expect, type Page, test } from './fixtures.ts';
+import { type Browser, expect, type Page, test } from './fixtures.ts';
 
 const NOW = '2026-12-01T22:00:00';
 const START = new Date(2026, 11, 1, 22, 0, 0);
@@ -269,28 +269,45 @@ test('the sky follows the time of day while paused', async ({ page }) => {
   expect(await corner()).toEqual(sky(noon));
 });
 
-test('paused across midnight into Christmas Day the snow holds still, and the heavier snow comes only on resume', async ({ browser }) => {
-  // Same seed and steps in both runs, a minute apart on the clock: only the run that crosses midnight may differ.
-  // The scene's clock starts at ?now when its file loads, at the tap, so the first run reaches 00:00:10 while paused.
-  async function run(now: string, start: Date): Promise<{ paused: string[]; resumed: string[] }> {
-    const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
-    try {
-      const page = await context.newPage();
-      await boot(page, { now, start });
-      await tapButton(page);
-      await page.clock.runFor(20_000);
-      const paused = await snowPictures(page);
-      await tapButton(page);
-      await page.clock.runFor(1000);
-      return { paused, resumed: await snowPictures(page) };
-    } finally {
-      await context.close();
-    }
+/**
+ * Boots at `now`, pauses at the tap, runs 20 seconds paused, resumes and runs one more second. The scene's clock starts at
+ * ?now when its file loads, at the tap, so a run from 23:59:50 reaches 00:00:10 while paused. Two runs a minute apart
+ * have the same seed and steps, so only the one that crosses midnight may differ.
+ */
+async function acrossMidnight(browser: Browser, now: string): Promise<{ paused: string[]; resumed: string[] }> {
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+  try {
+    const page = await context.newPage();
+    await boot(page, { now, start: new Date(now) });
+    await tapButton(page);
+    await page.clock.runFor(20_000);
+    const paused = await snowPictures(page);
+    await tapButton(page);
+    await page.clock.runFor(1000);
+    return { paused, resumed: await snowPictures(page) };
+  } finally {
+    await context.close();
   }
-  const christmas = await run('2026-12-24T23:59:50', new Date(2026, 11, 24, 23, 59, 50));
-  const ordinary = await run('2026-12-24T23:58:50', new Date(2026, 11, 24, 23, 58, 50));
+}
+
+test('paused across midnight into Christmas Day the snow holds still, and the heavier snow comes only on resume', async ({ browser }) => {
+  // Two pages, each 21 seconds of fake frames: about 18 s on an idle machine, near the default limit.
+  test.slow();
+  const christmas = await acrossMidnight(browser, '2026-12-24T23:59:50');
+  const ordinary = await acrossMidnight(browser, '2026-12-24T23:58:50');
   expect(christmas.paused, 'nothing changes while paused').toEqual(ordinary.paused);
   expect(christmas.resumed, 'the Christmas Day snow comes on resume').not.toEqual(ordinary.resumed);
+});
+
+test('paused across midnight out of Christmas Day the heavy snow stays, and the ordinary snow comes only on resume', async ({
+  browser,
+}) => {
+  // Two pages, each 21 seconds of fake frames: about 18 s on an idle machine, near the default limit.
+  test.slow();
+  const after = await acrossMidnight(browser, '2026-12-25T23:59:50');
+  const christmas = await acrossMidnight(browser, '2026-12-25T23:58:50');
+  expect(after.paused, 'nothing changes while paused').toEqual(christmas.paused);
+  expect(after.resumed, 'the ordinary snow comes on resume').not.toEqual(christmas.resumed);
 });
 
 test('every visit starts moving, and the page reads no storage and no reduce-motion setting', async ({ page }) => {

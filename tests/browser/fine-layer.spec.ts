@@ -632,3 +632,113 @@ test.describe('the faces of the house meet with no seam', () => {
     });
   }
 });
+
+test.describe('with no 2d context on the fine layer the scene canvas draws the shapes and the globe snow', () => {
+  const viewport = { width: 800, height: 600 };
+
+  async function bootWith(browser: Browser, fineContext: boolean): Promise<{ context: BrowserContext; page: Page }> {
+    const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    if (!fineContext) {
+      await page.addInitScript(() => {
+        const real = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+          const own = this.id === 'scene' || this.id === 'countdown' || this.parentElement instanceof HTMLButtonElement;
+          if (type === '2d' && !own) return null;
+          return (real as (...a: unknown[]) => unknown).call(this, type, ...rest);
+        } as typeof real;
+      });
+    }
+    await page.clock.install({ time: new Date(2026, 11, 1, 22, 0, 0) });
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/assets\/[^/]+\.m?js(\?.*)?$/, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto(`/?now=${NOW}`);
+    await expect(page.locator('canvas#countdown')).toBeVisible();
+    await page.clock.pauseAt(new Date(2026, 11, 1, 22, 0, 30));
+    release();
+    await page.waitForTimeout(300);
+    const drawn = () => page.evaluate(() => Boolean(document.querySelector<HTMLCanvasElement>('canvas#scene')?.style.width));
+    for (let k = 0; k < 400 && !(await drawn()); k++) {
+      await page.clock.runFor(STEP_MS);
+      await page.waitForTimeout(20);
+    }
+    expect(await drawn(), 'the scene drew').toBe(true);
+    await idle(page, 400);
+    return { context, page };
+  }
+
+  /** The scene canvas inside the glass: shape pixels, white flake pixels, and the shapes' mean x in the top and bottom thirds. */
+  async function insideGlass(page: Page, own: number[]) {
+    const { width, height } = pagePixels(viewport, 1);
+    const { cx, cy, radius } = sceneLayout(width, height, SEED).globe;
+    return page.locator('canvas#scene').evaluate(
+      (el, { own, cx, cy, radius }) => {
+        const c = el as HTMLCanvasElement;
+        const words = new Uint32Array(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.buffer);
+        const ownSet = new Set(own);
+        let shapes = 0;
+        let white = 0;
+        const sums = { top: [0, 0], bottom: [0, 0] };
+        for (let y = cy - radius + 2; y <= cy + radius - 2; y++) {
+          for (let x = cx - radius + 2; x <= cx + radius - 2; x++) {
+            if (Math.hypot(x - cx, y - cy) > radius - 2) continue;
+            const word = words[y * c.width + x]!;
+            if (word === 0xffffffff) white++;
+            if (!ownSet.has(word)) continue;
+            shapes++;
+            const band = y < cy ? sums.top : y > cy + radius / 3 ? sums.bottom : null;
+            if (band) {
+              band[0]! += x;
+              band[1]!++;
+            }
+          }
+        }
+        return { shapes, white, topX: sums.top[0]! / sums.top[1]!, bottomX: sums.bottom[0]! / sums.bottom[1]! };
+      },
+      { own, cx, cy, radius },
+    );
+  }
+
+  async function flick(page: Page): Promise<void> {
+    const { scale, width, height } = pagePixels(viewport, 1);
+    const { cx, cy } = sceneLayout(width, height, SEED).globe;
+    const scene = await rect(page, 'canvas#scene');
+    const from = { x: scene.x + cx * scale, y: scene.y + cy * scale };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    for (let k = 1; k <= 6; k++) {
+      await page.mouse.move(from.x + (60 * scale * k) / 6, from.y);
+      await page.clock.runFor(STEP_MS);
+    }
+    await page.mouse.up();
+  }
+
+  test('the shapes and the front flakes show inside the glass, and the shapes lean with a drag', async ({ browser }) => {
+    const own = ownWords();
+    const fine = await bootWith(browser, true);
+    await flick(fine.page);
+    await idle(fine.page, 50);
+    const withFine = await insideGlass(fine.page, own);
+    await fine.context.close();
+
+    const { context, page } = await bootWith(browser, false);
+    await flick(page);
+    await idle(page, 50);
+    const leaning = await insideGlass(page, own);
+    await page.clock.fastForward(8800);
+    await idle(page, 100);
+    const upright = await insideGlass(page, own);
+    await context.close();
+
+    expect(leaning.shapes, 'the shapes are drawn on the scene canvas').toBeGreaterThan(withFine.shapes + 500);
+    expect(leaning.white, 'and so are the flakes').toBeGreaterThan(withFine.white + 20);
+    const shear = (s: typeof upright) => s.topX - s.bottomX;
+    expect(Math.abs(shear(leaning) - shear(upright)), 'the shapes lean while the glass leans').toBeGreaterThan(0.5);
+  });
+});
