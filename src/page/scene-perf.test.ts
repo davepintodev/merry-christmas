@@ -1,79 +1,19 @@
-// XMAS-33 "The ?perf readout": without `?perf` the scene page hands the frame
-// loop no observer, so nothing is timed and the readout's file is never
-// asked for. The page file runs on import; the browser bits it touches are
-// stand-ins and the loop is captured instead of run.
+// XMAS-33 "The ?perf readout": that the readout's file is never asked for
+// without `?perf` is checked in the browser (tests/browser/perf.spec.ts).
 //
 // The scene's side of the link (readoutLink in scene-perf.ts) hands the
 // readout file the scene's version getter when it starts it, since the two
 // files are separate bundles and cannot share version.ts. Frames drawn
 // before the file arrives are kept (bounded, but never losing the worst gap)
 // and replayed in order, so the worst frame since globe-ready is complete.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { LoopObserver } from './loop-observer.ts';
 import { createPerfStats } from './perf-stats.ts';
 import { readoutLink } from './scene-perf.ts';
 import { setVersionSource, type VersionName } from './version.ts';
 
-const captured = vi.hoisted(() => ({ calls: [] as unknown[][] }));
-
-vi.mock('./loop.ts', () => ({
-  runSceneLoop: (...args: unknown[]) => {
-    captured.calls.push(args);
-    return { stop: () => undefined };
-  },
-}));
-
-let created: string[] = [];
-
-beforeEach(() => {
-  captured.calls = [];
-  created = [];
-  vi.resetModules();
-  const canvas = {
-    width: 0,
-    height: 0,
-    style: { width: '', height: '' },
-    getContext: () => ({ putImageData: () => undefined }),
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    setPointerCapture: () => undefined,
-    releasePointerCapture: () => undefined,
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-  };
-  vi.stubGlobal('window', {
-    devicePixelRatio: 1,
-    innerWidth: 800,
-    innerHeight: 600,
-    requestAnimationFrame: () => 1,
-    cancelAnimationFrame: () => undefined,
-  });
-  vi.stubGlobal('document', {
-    // The scene canvas alone: no pause button in this markup (XMAS-45b).
-    querySelector: (selector: string) => (selector === 'canvas#scene' ? canvas : null),
-    hidden: false,
-    addEventListener: () => undefined,
-    createElement: (tag: string) => {
-      created.push(`createElement:${tag}`);
-      return {};
-    },
-  });
-  vi.stubGlobal('ImageData', class {});
-});
-
 afterEach(() => {
-  vi.unstubAllGlobals();
   setVersionSource(() => 'full scene');
-});
-
-describe('the scene page without ?perf', () => {
-  it.each(['', '?now=2026-12-01T22:00:00', '?perfect', '?xperf=1'])('starts the loop with no observer for %j', async (search) => {
-    vi.stubGlobal('location', { search });
-    await import('./scene.ts');
-    expect(captured.calls).toHaveLength(1);
-    const args = captured.calls[0] ?? [];
-    expect(args[2], 'a third argument (observer) was passed').toBeUndefined();
-    expect(created).toEqual([]);
-  });
 });
 
 /** What the readout file exports: started once with the scene's version getter, it returns its observer. */

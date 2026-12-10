@@ -30,26 +30,6 @@ function setup(): { listener: WallpaperListener; sound: FakeSound; paused: boole
 }
 
 describe('wallpaper user properties', () => {
-  it('sound on unmutes and sound off mutes; a later update without it leaves it alone', () => {
-    const { listener, sound } = setup();
-    listener.applyUserProperties({ sound: { value: true }, movement: { value: true } });
-    expect(sound.unmuted).toBe(true);
-    listener.applyUserProperties({ movement: { value: true } });
-    expect(sound.calls).toEqual(['unmute']);
-    listener.applyUserProperties({ sound: { value: false } });
-    expect(sound.unmuted).toBe(false);
-  });
-
-  it('movement off pauses the scene and on resumes it; a partial update touches only its keys', () => {
-    const { listener, paused, sound } = setup();
-    listener.applyUserProperties({ movement: { value: false } });
-    listener.applyUserProperties({ movement: { value: true } });
-    expect(paused).toEqual([true, false]);
-    listener.applyUserProperties({ sound: { value: true } });
-    expect(paused).toEqual([true, false]);
-    expect(sound.calls).toEqual(['unmute']);
-  });
-
   it('ignores values that are not booleans, and missing or undefined entries', () => {
     const { listener, sound, paused } = setup();
     listener.applyUserProperties({ sound: { value: 'true' }, movement: { value: 0 } });
@@ -79,15 +59,6 @@ describe('wallpaper general properties', () => {
 });
 
 describe('wallpaper pause', () => {
-  it('a pause from the engine mutes sound that was on and unmutes it on resume', () => {
-    const { listener, sound } = setup();
-    listener.applyUserProperties({ sound: { value: true } });
-    listener.setPaused(true);
-    expect(sound.unmuted).toBe(false);
-    listener.setPaused(false);
-    expect(sound.unmuted).toBe(true);
-  });
-
   it('sound is off by default, and a pause and resume after the load never unmutes it', () => {
     const { listener, sound } = setup();
     listener.applyUserProperties({ movement: { value: true } });

@@ -7,12 +7,13 @@
 // The canvas is read back with getImageData and sampled at the centre of each
 // art pixel, then compared with countdownFrame() from part A, so the page must
 // show exactly the frame the pretend clock (?now=) asks for.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+
 import { phaseColours } from '../../art/colours.ts';
 import { skyAndInk } from '../../src/countdown/colours.ts';
 import { countdownFrame, type Frame } from '../../src/countdown/render.ts';
 import { pagePixels } from '../../src/page/pixel.ts';
 import { phaseAt, timeLeft } from '../../src/shared/clock.ts';
+import { type Browser, expect, type Page, test } from './fixtures.ts';
 
 const GOLD = phaseColours['purple-night'].ink; // '#ffe08a'
 const _NIGHT_SKY = phaseColours['purple-night'].sky;
@@ -106,6 +107,9 @@ async function shown(page: Page, list: Candidate[], ink: string): Promise<string
   }
   return null;
 }
+
+// noScene() blocks the scene file on purpose, so the browser's line for that failed load is expected.
+test.use({ allowedProblems: [/^console\.error: Failed to load resource: .*\/assets\/scene-/] });
 
 /**
  * XMAS-31b: specs that drive Playwright's fake clock (which also fakes

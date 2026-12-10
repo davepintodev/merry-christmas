@@ -6,13 +6,13 @@
 //   missing: a screen pixel inside the CPU's solid art that the layer leaves clear or part clear;
 //   wrong:   one inside it with another colour.
 
-import { expect, type Page, test } from '@playwright/test';
 import { build } from 'vite';
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
 import { leanBox } from '../../src/scene/lean.ts';
 import { renderDrawList, renderShadowSteps, shadowDrawList, shapeDrawList } from '../../src/scene/shape-draw-list.ts';
 import { type GlobeShape, globeShapes } from '../../src/scene/shapes.ts';
+import { expect, type Page, test } from './fixtures.ts';
 
 const SEED = 1; // src/page/scene.ts
 let K = 5; // screen pixels to the art pixel: 5 for the reference pictures with the fine layer; the scale tests below set 2 and 3

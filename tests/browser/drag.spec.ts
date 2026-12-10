@@ -17,10 +17,12 @@
 // the globe the same amount, so the only difference left between them is the
 // snow, and the flick must have more of it in the air at the same moment
 // after the release.
-import { type Browser, type BrowserContext, type CDPSession, expect, type Page, test } from '@playwright/test';
+
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
 import { leanBox } from '../../src/scene/lean.ts';
+import { picture } from './canvas.ts';
+import { type Browser, type BrowserContext, type CDPSession, expect, type Page, test } from './fixtures.ts';
 
 const NOW = '2026-12-01T22:00:00';
 const VIEWPORT = { width: 800, height: 600 };
@@ -332,6 +334,9 @@ const SLOW: DragOptions = { artPx: 60, moves: 12, msPerMove: 64 }; // 12 moves o
 const FAST: DragOptions = { artPx: 60, moves: 6, msPerMove: 16 }; // 6 moves over 96 ms: about 625 art px/s
 
 test.describe('a drag turns the whole globe, base included', () => {
+  // Each test boots two or three pages and reads whole canvases: 15-23 s on an idle machine, near the default limit.
+  test.slow();
+
   test('a mouse drag across the globe turns it, and the base with it, and the turn stays after the button is let go', async ({
     browser,
   }) => {
@@ -411,6 +416,76 @@ test.describe('a drag turns the whole globe, base included', () => {
       (differingIgnoringSnow(viaTouch, stillGlobe) + differing(viaTouchGlass, stillGlass)) / 20,
     );
     await finger.context.close();
+  });
+
+  test('a second finger does not move the globe: only the first finger turns it', async ({ browser }) => {
+    async function turned(second: boolean): Promise<{ glass: number[]; base: number[] }> {
+      const s = await boot(browser, { touch: true });
+      const from = onGlobe(s);
+      const k = s.geometry.scale;
+      await touch(s, 'touchStart', [{ ...from, id: 1 }]);
+      if (second)
+        await touch(s, 'touchStart', [
+          { ...from, id: 1 },
+          { x: from.x + 20 * k, y: from.y, id: 2 },
+        ]);
+      for (let i = 1; i <= 8; i++) {
+        const points: Touch[] = [{ x: from.x + (20 * k * i) / 8, y: from.y, id: 1 }];
+        if (second) points.push({ x: from.x + 20 * k + (80 * k * i) / 8, y: from.y, id: 2 });
+        await touch(s, 'touchMove', points);
+        await s.page.clock.runFor(64);
+      }
+      await touch(s, 'touchEnd', []);
+      await idle(s.page, 3000);
+      const seen = { glass: await glassPixels(s), base: await basePixels(s) };
+      await s.context.close();
+      return seen;
+    }
+    const one = await turned(false);
+    const two = await turned(true);
+    expect(differing(two.glass, one.glass), "the glass is the first finger's turn").toBe(0);
+    expect(differing(two.base, one.base), 'and so is the base').toBe(0);
+  });
+
+  test('a resize that changes the art scale mid-drag ends that drag, and a fresh drag turns the globe', async ({ browser }) => {
+    const BIG = { width: 1280, height: 900 };
+    async function run(moveAfter: boolean): Promise<{ s: Session; glass: string }> {
+      const s = await boot(browser);
+      const from = onGlobe(s);
+      const k = s.geometry.scale;
+      await s.page.mouse.move(from.x, from.y);
+      await s.page.mouse.down();
+      for (let i = 1; i <= 4; i++) {
+        await s.page.mouse.move(from.x + (20 * k * i) / 4, from.y);
+        await s.page.clock.runFor(64);
+      }
+      await s.page.setViewportSize(BIG);
+      await idle(s.page, 100);
+      expect(pagePixels(BIG, 1).scale, 'the art scale changes').not.toBe(k);
+      for (let i = 1; i <= 6; i++) {
+        if (moveAfter) await s.page.mouse.move(from.x + 20 * k + 10 * k * i, from.y);
+        await s.page.clock.runFor(64);
+      }
+      await s.page.mouse.up();
+      await idle(s.page, 2000);
+      return { s, glass: await picture(s.page, 'canvas#scene + canvas') };
+    }
+    const held = await run(false);
+    await held.s.context.close();
+    const moved = await run(true);
+    expect(moved.glass, 'moving the old press after the resize turns nothing').toBe(held.glass);
+    const g = await geometryOf(moved.s.page, BIG);
+    const centre = g.art(g.cx, g.cy);
+    await moved.s.page.mouse.move(centre.x, centre.y);
+    await moved.s.page.mouse.down();
+    for (let i = 1; i <= 4; i++) {
+      await moved.s.page.mouse.move(centre.x + 10 * g.scale * i, centre.y);
+      await moved.s.page.clock.runFor(64);
+    }
+    await moved.s.page.mouse.up();
+    await idle(moved.s.page, 500);
+    expect(await picture(moved.s.page, 'canvas#scene + canvas'), 'a fresh drag turns it').not.toBe(held.glass);
+    await moved.s.context.close();
   });
 
   test('a drag that begins away from the globe, on the open ground, still turns it (the whole canvas listens)', async ({ browser }) => {

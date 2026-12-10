@@ -7,7 +7,7 @@
 // Loading on 25 December shows the greeting in the hidden text but announces
 // nothing. All tests run in UTC so ?now and page.clock name the same instant
 // and no DST change sits between the pretend time and Christmas.
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures.ts';
 
 test.use({ timezoneId: 'UTC' });
 
@@ -18,6 +18,9 @@ async function open(page: Page, now: string): Promise<void> {
   await page.goto(`/?now=${now}`);
   await expect(page.locator('canvas#countdown')).toBeVisible();
 }
+
+// noScene() blocks the scene file on purpose, so the browser's line for that failed load is expected.
+test.use({ allowedProblems: [/^console\.error: Failed to load resource: .*\/assets\/scene-/] });
 
 /**
  * XMAS-31b: these specs fast-forward a fake clock that also fakes

@@ -3,9 +3,11 @@
 // a pause ignores keys, and the shared square focus ring shows for keyboard focus only.
 // Same fake clock and picture hashes as pause.spec.ts; a "control" run is a fresh page given
 // the same clock steps without the key, so a different picture means the key did something.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
+import { picture } from './canvas.ts';
+import { type Browser, expect, type Page, test } from './fixtures.ts';
 
 const NOW = '2026-12-01T22:00:00';
 const START = new Date(2026, 11, 1, 22, 0, 0);
@@ -45,17 +47,6 @@ async function boot(
 
 async function sceneDrawn(page: Page): Promise<boolean> {
   return page.evaluate(() => Boolean(document.querySelector<HTMLCanvasElement>('canvas#scene')?.style.width));
-}
-
-/** A hash of a canvas's pixels: equal pictures give equal strings. */
-async function picture(page: Page, selector: string): Promise<string> {
-  return page.locator(selector).evaluate((el) => {
-    const c = el as HTMLCanvasElement;
-    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-    let hash = 2166136261;
-    for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data[i]!, 16777619);
-    return `${c.width}x${c.height}:${hash >>> 0}`;
-  });
 }
 
 const ANNOUNCED = 'Snow globe. Arrow keys turn it, Space shakes the snow.';
@@ -220,4 +211,43 @@ test('while paused an arrow press or Space changes nothing, and keys work again 
   await page.keyboard.press('ArrowRight');
   await page.clock.runFor(100);
   expect(await picture(page, 'canvas#scene')).not.toBe(moving);
+});
+
+test('an arrow with Ctrl, Alt or Meta held is left to the browser: no turn, and its default is kept', async ({ browser }) => {
+  const control = await scenario(browser, async () => {});
+  for (const mod of ['Control', 'Alt', 'Meta']) {
+    const pressed = await scenario(browser, async (p) => {
+      await tabToGlobe(p);
+      await p.evaluate(() => {
+        window.addEventListener('keydown', (e) => ((window as unknown as { prevented: boolean }).prevented = e.defaultPrevented));
+      });
+      await p.keyboard.press(`${mod}+ArrowRight`);
+      expect(await p.evaluate(() => (window as unknown as { prevented: boolean }).prevented), mod).toBe(false);
+    });
+    expect(pressed, mod).toBe(control);
+  }
+});
+
+test('a held arrow is let go when the globe loses focus, though its key-up never reaches the globe', async ({ browser }) => {
+  const held = (release: (p: Page) => Promise<void>) => async (p: Page) => {
+    await tabToGlobe(p);
+    await p.keyboard.down('ArrowRight');
+    await p.clock.runFor(1000);
+    await release(p);
+    await p.clock.runFor(2000);
+  };
+  const keyUp = await scenario(
+    browser,
+    held((p) => p.keyboard.up('ArrowRight')),
+  );
+  const focusLeft = await scenario(
+    browser,
+    held((p) => p.locator('button#sound').focus()),
+  );
+  const stillHeld = await scenario(
+    browser,
+    held(async () => {}),
+  );
+  expect(focusLeft).toBe(keyUp);
+  expect(stillHeld).not.toBe(keyUp);
 });

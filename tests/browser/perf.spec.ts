@@ -8,9 +8,10 @@
 // fetched only with the option and only after the countdown shows; without
 // it nothing about the readout is requested. It never covers the countdown
 // or the button corners, reads on a phone, and costs the scene nothing.
-import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
+
 import { GREETING, spokenTime } from '../../src/countdown/announce.ts';
 import { timeLeft } from '../../src/shared/clock.ts';
+import { type Browser, type BrowserContext, expect, type Page, test } from './fixtures.ts';
 
 const NOW = '2026-12-01T22:00:00';
 const PERF_FILE = /\/assets\/perf-[^/?]+\.js(\?.*)?$/;
@@ -297,7 +298,8 @@ test.describe('?perf with ?now', () => {
 });
 
 test.describe('if the readout file fails to load', () => {
-  test('nothing breaks: no page error, the countdown and the scene carry on', async ({ page }) => {
+  test('nothing breaks: no page error, the countdown and the scene carry on', async ({ allowProblem, page }) => {
+    allowProblem(/^console\.error: Failed to load resource: .*\/assets\/perf-/);
     await instrument(page);
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));

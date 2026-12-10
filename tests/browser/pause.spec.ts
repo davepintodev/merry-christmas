@@ -7,12 +7,14 @@
 // Determinism: as in drag.spec.ts, each run is on Playwright's fake clock, so the
 // page's requestAnimationFrame and timers move only when a test runs the clock, and
 // the same steps draw the same pictures. A picture is a hash of a canvas's pixels.
-import { expect, type Page, test } from '@playwright/test';
-import { masterColours } from '../../art/colours.ts';
+
 import { GREETING } from '../../src/countdown/announce.ts';
+import { skyAndInk } from '../../src/countdown/colours.ts';
 import { pagePixels } from '../../src/page/pixel.ts';
 import { sceneLayout } from '../../src/scene/frame.ts';
-import { drawings } from '../../src/shared/art.generated.ts';
+import { phaseAt } from '../../src/shared/clock.ts';
+import { canvasArt, picture, sheetArt } from './canvas.ts';
+import { type Browser, expect, type Page, test } from './fixtures.ts';
 
 const NOW = '2026-12-01T22:00:00';
 const START = new Date(2026, 11, 1, 22, 0, 0);
@@ -52,36 +54,6 @@ async function boot(
 
 async function sceneDrawn(page: Page): Promise<boolean> {
   return page.evaluate(() => Boolean(document.querySelector<HTMLCanvasElement>('canvas#scene')?.style.width));
-}
-
-/** A hash of a canvas's pixels: equal pictures give equal strings. */
-async function picture(page: Page, selector: string): Promise<string> {
-  return page.locator(selector).evaluate((el) => {
-    const c = el as HTMLCanvasElement;
-    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-    let hash = 2166136261;
-    for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data[i]!, 16777619);
-    return `${c.width}x${c.height}:${hash >>> 0}`;
-  });
-}
-
-/** The button's drawing as its canvas shows it: one entry per art pixel, the colour, or '' where transparent. */
-async function buttonArt(page: Page): Promise<string[]> {
-  return page.locator('button#pause canvas').evaluate((el) => {
-    const c = el as HTMLCanvasElement;
-    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-    const out: string[] = [];
-    for (let i = 0; i < data.length; i += 4) {
-      const hex = [data[i], data[i + 1], data[i + 2]].map((v) => v!.toString(16).padStart(2, '0')).join('');
-      out.push(data[i + 3] === 0 ? '' : `#${hex}`);
-    }
-    return out;
-  });
-}
-
-/** A sheet drawing as buttonArt reads it. */
-function expectedArt(name: 'pause-bars' | 'pause-triangle'): string[] {
-  return Array.from(drawings[name]!.pixels, (n) => (n === 0 ? '' : masterColours[n - 1]!.toLowerCase()));
 }
 
 const pauseButton = (page: Page) => page.getByRole('button', { name: 'Pause the movement', exact: true });
@@ -124,20 +96,20 @@ test('the button is named, sits in the bottom-left corner one slot in, and shows
   const art = (await page.locator('button#pause canvas').boundingBox())!;
   expect(Math.abs(art.x + art.width / 2 - (box.x + box.width / 2))).toBeLessThan(1);
   expect(Math.abs(art.y + art.height / 2 - (box.y + box.height / 2))).toBeLessThan(1);
-  expect(await buttonArt(page)).toEqual(expectedArt('pause-bars'));
+  expect(await canvasArt(page, 'button#pause canvas')).toEqual(sheetArt('pause-bars'));
 });
 
 test('pause and resume: the name and drawing change, and the scene holds still while paused', async ({ page }) => {
   await boot(page);
   await tapButton(page);
   await expect(resumeButton(page)).toBeVisible();
-  expect(await buttonArt(page)).toEqual(expectedArt('pause-triangle'));
+  expect(await canvasArt(page, 'button#pause canvas')).toEqual(sheetArt('pause-triangle'));
   const frozen = await picture(page, 'canvas#scene');
   await page.clock.runFor(1000);
   expect(await picture(page, 'canvas#scene')).toBe(frozen);
   await tapButton(page);
   await expect(pauseButton(page)).toBeVisible();
-  expect(await buttonArt(page)).toEqual(expectedArt('pause-bars'));
+  expect(await canvasArt(page, 'button#pause canvas')).toEqual(sheetArt('pause-bars'));
   await page.clock.runFor(1000);
   expect(await picture(page, 'canvas#scene')).not.toBe(frozen);
 });
@@ -187,11 +159,19 @@ test('reduce motion changes nothing: the button and the pictures match a run wit
   async function sequence(p: Page): Promise<unknown[]> {
     const seen: unknown[] = [];
     await tapButton(p);
-    seen.push(await p.locator('button#pause').getAttribute('aria-label'), await buttonArt(p), await picture(p, 'canvas#scene'));
+    seen.push(
+      await p.locator('button#pause').getAttribute('aria-label'),
+      await canvasArt(p, 'button#pause canvas'),
+      await picture(p, 'canvas#scene'),
+    );
     await p.clock.runFor(1000);
     seen.push(await picture(p, 'canvas#scene'));
     await tapButton(p);
-    seen.push(await p.locator('button#pause').getAttribute('aria-label'), await buttonArt(p), await picture(p, 'canvas#scene'));
+    seen.push(
+      await p.locator('button#pause').getAttribute('aria-label'),
+      await canvasArt(p, 'button#pause canvas'),
+      await picture(p, 'canvas#scene'),
+    );
     await p.clock.runFor(1000);
     seen.push(await picture(p, 'canvas#scene'));
     return seen;
@@ -221,10 +201,138 @@ test('keyboard: Tab reaches the button, Space toggles it, and the focus ring sho
   expect(await focusVisible()).toBe(true);
   await page.keyboard.press('Space');
   await expect(resumeButton(page)).toBeVisible();
-  expect(await buttonArt(page)).toEqual(expectedArt('pause-triangle'));
+  expect(await canvasArt(page, 'button#pause canvas')).toEqual(sheetArt('pause-triangle'));
   // A press moves focus with the pointer: the ring must not show for it.
   await page.locator('button#pause').evaluate((el) => (el as HTMLElement).blur());
   await tapButton(page);
   await expect(pauseButton(page)).toBeVisible();
   expect(await focusVisible()).toBe(false);
+});
+
+const GLASS_LAYER = 'canvas#scene + canvas';
+const SNOW_LAYERS = ['canvas#scene', 'canvas#scene + canvas + canvas', 'canvas#scene + canvas + canvas + canvas + canvas'];
+
+async function snowPictures(page: Page): Promise<string[]> {
+  return Promise.all(SNOW_LAYERS.map((selector) => picture(page, selector)));
+}
+
+test('a press held across a pause and resume is dropped: moving it after the resume does not turn the globe', async ({ browser }) => {
+  async function run(press: boolean): Promise<string> {
+    const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+    try {
+      const page = await context.newPage();
+      await boot(page);
+      const { scale, width, height } = pagePixels(VIEWPORT, 1);
+      const { cx, cy } = sceneLayout(width, height, 1).globe;
+      const box = (await page.locator('canvas#scene').boundingBox())!;
+      const from = { x: box.x + (cx + 0.5) * scale, y: box.y + (cy + 0.5) * scale };
+      if (press) {
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+      }
+      await page.locator('button#pause').focus();
+      await page.keyboard.press('Space');
+      await expect(resumeButton(page)).toBeVisible();
+      await page.clock.runFor(100);
+      await page.keyboard.press('Space');
+      await expect(pauseButton(page)).toBeVisible();
+      for (let k = 1; k <= 10; k++) {
+        if (press) await page.mouse.move(from.x + (60 * scale * k) / 10, from.y);
+        await page.clock.runFor(STEP_MS);
+      }
+      if (press) await page.mouse.up();
+      await page.clock.runFor(1000);
+      return `${await picture(page, 'canvas#scene')}|${await picture(page, GLASS_LAYER)}`;
+    } finally {
+      await context.close();
+    }
+  }
+  expect(await run(true)).toBe(await run(false));
+});
+
+test('the sky follows the time of day while paused', async ({ page }) => {
+  await boot(page);
+  await tapButton(page);
+  await expect(resumeButton(page)).toBeVisible();
+  const noon = new Date(2026, 11, 2, 12, 0, 0);
+  const sky = (at: Date) => [1, 3, 5].map((i) => Number.parseInt(skyAndInk(phaseAt(at)).sky.slice(i, i + 2), 16));
+  const corner = () =>
+    page
+      .locator('canvas#scene')
+      .evaluate((el) => Array.from((el as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 1, 1).data).slice(0, 3));
+  expect(await corner()).toEqual(sky(START));
+  expect(sky(noon)).not.toEqual(sky(START));
+  // The scene file loads SETTLE_MS after the page, and its clock starts at ?now then.
+  await page.clock.setSystemTime(new Date(noon.getTime() + SETTLE_MS));
+  await page.clock.runFor(100);
+  await expect(resumeButton(page)).toBeVisible();
+  expect(await corner()).toEqual(sky(noon));
+});
+
+/**
+ * Boots at `now`, pauses at the tap, runs 20 seconds paused, resumes and runs one more second. The scene's clock starts at
+ * ?now when its file loads, at the tap, so a run from 23:59:50 reaches 00:00:10 while paused. Two runs a minute apart
+ * have the same seed and steps, so only the one that crosses midnight may differ.
+ */
+async function acrossMidnight(browser: Browser, now: string): Promise<{ paused: string[]; resumed: string[] }> {
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+  try {
+    const page = await context.newPage();
+    await boot(page, { now, start: new Date(now) });
+    await tapButton(page);
+    await page.clock.runFor(20_000);
+    const paused = await snowPictures(page);
+    await tapButton(page);
+    await page.clock.runFor(1000);
+    return { paused, resumed: await snowPictures(page) };
+  } finally {
+    await context.close();
+  }
+}
+
+test('paused across midnight into Christmas Day the snow holds still, and the heavier snow comes only on resume', async ({ browser }) => {
+  // Two pages, each 21 seconds of fake frames: about 18 s on an idle machine, near the default limit.
+  test.slow();
+  const christmas = await acrossMidnight(browser, '2026-12-24T23:59:50');
+  const ordinary = await acrossMidnight(browser, '2026-12-24T23:58:50');
+  expect(christmas.paused, 'nothing changes while paused').toEqual(ordinary.paused);
+  expect(christmas.resumed, 'the Christmas Day snow comes on resume').not.toEqual(ordinary.resumed);
+});
+
+test('paused across midnight out of Christmas Day the heavy snow stays, and the ordinary snow comes only on resume', async ({
+  browser,
+}) => {
+  // Two pages, each 21 seconds of fake frames: about 18 s on an idle machine, near the default limit.
+  test.slow();
+  const after = await acrossMidnight(browser, '2026-12-25T23:59:50');
+  const christmas = await acrossMidnight(browser, '2026-12-25T23:58:50');
+  expect(after.paused, 'nothing changes while paused').toEqual(christmas.paused);
+  expect(after.resumed, 'the ordinary snow comes on resume').not.toEqual(christmas.resumed);
+});
+
+test('every visit starts moving, and the page reads no storage and no reduce-motion setting', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { reads: string[] };
+    w.reads = [];
+    for (const name of ['getItem', 'setItem', 'removeItem', 'key', 'clear'] as const) {
+      const real = Storage.prototype[name] as (...a: unknown[]) => unknown;
+      (Storage.prototype as unknown as Record<string, unknown>)[name] = function (this: Storage, ...args: unknown[]) {
+        w.reads.push(`storage.${name}`);
+        return real.apply(this, args);
+      };
+    }
+    const media = window.matchMedia.bind(window);
+    window.matchMedia = (query: string) => {
+      if (/reduced-motion/.test(query)) w.reads.push(query);
+      return media(query);
+    };
+  });
+  await page.goto(`/?now=${NOW}`);
+  await expect(pauseButton(page)).toBeVisible();
+  await pauseButton(page).click();
+  await expect(resumeButton(page)).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { reads: string[] }).reads)).toEqual([]);
+  await page.reload();
+  await expect(pauseButton(page)).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { reads: string[] }).reads)).toEqual([]);
 });
